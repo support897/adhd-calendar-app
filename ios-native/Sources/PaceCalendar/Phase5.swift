@@ -2,6 +2,7 @@ import SwiftUI
 import EventKit
 import UserNotifications
 import UIKit
+import FirebaseAuth
 
 // MARK: - One hub for every calendar on the phone
 
@@ -316,10 +317,74 @@ struct QuickTodoBar: View {
 final class PaceNotifyDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = PaceNotifyDelegate()
 
+    override init() {
+        super.init()
+        NotificationScheduler.registerCategories()
+    }
+
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .list, .sound])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse) async {
+        let content = response.notification.request.content
+        switch response.actionIdentifier {
+        case "pace.action.snooze10":
+            await snooze(content, minutes: 10)
+        case "pace.action.snooze5":
+            await snooze(content, minutes: 5)
+        case "pace.action.habitLater":
+            await snooze(content, minutes: 10)
+        case "pace.action.mood.bad":
+            await saveFeeling("low", from: content)
+        case "pace.action.mood.ok":
+            await saveFeeling("steady", from: content)
+        case "pace.action.mood.great":
+            await saveFeeling("full", from: content)
+        case "pace.action.moveNow":
+            await moveLeftovers(from: content)
+        default:
+            break
+        }
+    }
+
+    private func snooze(_ original: UNNotificationContent, minutes: TimeInterval) async {
+        let copy = UNMutableNotificationContent()
+        copy.title = original.title
+        copy.body = original.body
+        copy.categoryIdentifier = original.categoryIdentifier
+        copy.userInfo = original.userInfo
+        copy.sound = original.sound
+        let request = UNNotificationRequest(
+            identifier: "pace.snooze.\(UUID().uuidString)",
+            content: copy,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: minutes * 60, repeats: false))
+        try? await UNUserNotificationCenter.current().add(request)
+    }
+
+    private func saveFeeling(_ feeling: String, from content: UNNotificationContent) async {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        let day = content.userInfo["dayKey"] as? String ?? PaceState.todayString
+        if let fresh = await StateStore.saveFeeling(uid: uid, dayKey: day, key: feeling) {
+            await NotificationScheduler.reschedule(state: fresh)
+        }
+    }
+
+    private func moveLeftovers(from content: UNNotificationContent) async {
+        guard let uid = Auth.auth().currentUser?.uid,
+              let ids = content.userInfo["taskIds"] as? [String],
+              let today = content.userInfo["dayKey"] as? String,
+              let tomorrow = content.userInfo["tomorrowKey"] as? String,
+              let fresh = await StateStore.loadState(uid: uid) else { return }
+        for id in ids {
+            guard let task = fresh.tasks.first(where: { $0.id == id }),
+                  task.date == today, task.status != "done",
+                  !task.essential, task.repeatRule == nil else { continue }
+            _ = await StateStore.moveTask(uid: uid, id: id, date: tomorrow)
+        }
     }
 }
 
@@ -328,24 +393,29 @@ struct NotificationCheckCard: View {
     @State private var sent = false
 
     var body: some View {
-        Section {
-            HStack {
-                Text("Notifications").font(.paceBody(16))
-                Spacer()
-                Text(status).font(.paceBody(14)).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("settings.notifStatus")
+        PaceCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Notifications").font(.paceBody(16)).fontWeight(.semibold)
+                    Spacer()
+                    Text(status).font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
+                        .accessibilityIdentifier("settings.notifStatus")
+                }
+                Button("Send a test in 5 seconds") { Task { await test() } }
+                    .font(.paceBody(14)).fontWeight(.semibold)
+                    .foregroundStyle(PaceColor.waterDeep)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("settings.notifTest")
+                if sent {
+                    Text("Sent. Lock the phone or leave the app to see it.")
+                        .font(.paceBody(12)).foregroundStyle(PaceColor.softInk)
+                }
+                Button("Open iPhone settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .font(.paceBody(13)).foregroundStyle(PaceColor.waterDeep)
+                .frame(minHeight: 40, alignment: .leading)
             }
-            Button("Send a test in 5 seconds") { Task { await test() } }
-                .font(.paceBody(16)).fontWeight(.semibold)
-                .accessibilityIdentifier("settings.notifTest")
-            if sent {
-                Text("Sent. Lock the phone or leave the app to see it.")
-                    .font(.paceBody(13))
-            }
-            Button("Open iPhone settings") {
-                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-            }
-            .font(.paceBody(14))
         }
         .task { await load() }
     }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// SHARE A GOAL — the proven web shape (build 39): share by
 /// link, strengths auto-assign (the divide), join by link,
@@ -18,38 +19,57 @@ struct ShareGoalView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if let shared {
-                        Text(SharedGoals.shareLink(shared.id))
-                            .font(.paceBody(14))
-                            .foregroundStyle(theme.accentOnBackground)
-                            .textSelection(.enabled)
-                            .accessibilityIdentifier("share.link")
+                    Text(goal.shortName)
+                        .font(.paceHeading(20)).fontWeight(.semibold)
+                        .foregroundStyle(theme.inkOnBackground)
+                    Text("Send the link. Friends join and take steps.")
+                        .font(.paceBody(13)).foregroundStyle(theme.secondaryOnBackground)
 
+                    if let shared {
+                        HStack(spacing: 8) {
+                            Text(SharedGoals.shareLink(shared.id))
+                                .font(.paceBody(12)).fontWeight(.semibold)
+                                .foregroundStyle(theme.accentOnBackground)
+                                .textSelection(.enabled)
+                                .lineLimit(2)
+                                .accessibilityIdentifier("share.link")
+                            Spacer(minLength: 0)
+                            Button("Copy link") {
+                                UIPasteboard.general.string = SharedGoals.shareLink(shared.id)
+                            }
+                            .font(.paceBody(12)).fontWeight(.bold)
+                            .foregroundStyle(theme.accentOnBackground)
+                            .accessibilityIdentifier("share.copy")
+                        }
+                        .padding(12)
+                        .background(PaceColor.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                        Text("Who is in")
+                            .font(.paceBody(13)).fontWeight(.bold).textCase(.uppercase)
+                            .foregroundStyle(theme.secondaryOnBackground)
                         membersList(shared)
 
-                        Button("Share out the steps") {
-                            divide(shared)
-                        }
-                        .font(.paceBody(16))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.accentOnBackground)
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("share.divide")
+                        Button("Share out the steps") { divide(shared) }
+                            .font(.paceBody(16)).fontWeight(.semibold)
+                            .foregroundStyle(theme.accentOnBackground)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("share.divide")
 
+                        Text("Steps")
+                            .font(.paceBody(13)).fontWeight(.bold).textCase(.uppercase)
+                            .foregroundStyle(theme.secondaryOnBackground)
                         stepsList(shared)
+                        Text("Only the person a step is given to can tick it.")
+                            .font(.paceBody(12)).foregroundStyle(theme.secondaryOnBackground)
                     } else {
-                        Text(goal.shortName)
-                            .font(.paceHeading(20))
-                            .fontWeight(.semibold)
-                            .foregroundStyle(theme.inkOnBackground)
                         Button {
                             create()
                         } label: {
                             Label("Share", systemImage: "link")
-                                .font(.paceBody(16))
-                                .fontWeight(.semibold)
+                                .font(.paceBody(16)).fontWeight(.semibold)
+                                .frame(maxWidth: .infinity, minHeight: 48)
                         }
-                        .frame(minHeight: 44)
                         .disabled(working)
                         .accessibilityIdentifier("share.create")
                     }
@@ -68,7 +88,7 @@ struct ShareGoalView: View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(shared.members.keys.sorted()), id: \.self) { uid in
                 HStack(spacing: 8) {
-                    Circle().fill(PaceColor.apricotDeep).frame(width: 8, height: 8)
+                    Circle().fill(PaceColor.steady).frame(width: 8, height: 8)
                     Text(shared.members[uid]?.name ?? "")
                         .font(.paceBody(15))
                         .foregroundStyle(theme.inkOnBackground)

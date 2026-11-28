@@ -89,7 +89,7 @@ private struct ReportForm: View {
                         Button("Done") { dismiss() }
                             .font(.paceBody(17)).fontWeight(.bold)
                             .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(PaceColor.stillWater).foregroundStyle(.white)
+                            .background(PaceColor.waterDeep).foregroundStyle(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                             .accessibilityIdentifier("\(kind).done")
                     }
@@ -102,7 +102,7 @@ private struct ReportForm: View {
                                 Button { rating = (rating == i) ? 0 : i } label: {
                                     Image(systemName: i <= rating ? "heart.fill" : "heart")
                                         .font(.system(size: 28))
-                                        .foregroundStyle(PaceColor.stillWater)
+                                        .foregroundStyle(PaceColor.waterDeep)
                                         .frame(minWidth: 44, minHeight: 44)
                                 }
                                 .accessibilityLabel("\(i) of 5")
@@ -126,7 +126,7 @@ private struct ReportForm: View {
                         .accessibilityIdentifier("\(kind).text")
                     if allowAnonymous {
                         Toggle("Send without my name or email", isOn: $anonymous)
-                            .font(.paceBody(16)).tint(PaceColor.stillWater)
+                            .font(.paceBody(16)).tint(theme.accentOnSystemSurface)
                             .accessibilityIdentifier("\(kind).anonymous")
                     }
                     Text(anonymous || email.isEmpty
@@ -135,7 +135,7 @@ private struct ReportForm: View {
                         .font(.paceBody(13)).foregroundStyle(theme.inkOnBackground.opacity(0.8))
                     if failed {
                         Text("Could not send. Check your internet and tap Send again. Your words are kept.")
-                            .font(.paceBody(14)).foregroundStyle(.red)
+                            .font(.paceBody(14)).foregroundStyle(theme.accentOnBackground)
                             .accessibilityIdentifier("\(kind).error")
                     }
                     Button {
@@ -149,7 +149,7 @@ private struct ReportForm: View {
                         Text(sending ? "Sending" : "Send")
                             .font(.paceBody(17)).fontWeight(.bold)
                             .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(PaceColor.stillWater).foregroundStyle(.white)
+                            .background(PaceColor.waterDeep).foregroundStyle(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                     .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 3)
@@ -196,6 +196,6 @@ struct ReportIcons: View {
             .accessibilityLabel("Send feedback")
             .accessibilityIdentifier("icon.feedback")
         }
-        .foregroundStyle(PaceColor.stillWater)
+        .foregroundStyle(PaceColor.waterDeep)
     }
 }

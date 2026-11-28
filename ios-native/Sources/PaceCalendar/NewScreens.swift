@@ -155,14 +155,18 @@ struct FocusTimerView: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let minutes: Int
+    var onDone: (() -> Void)? = nil
     @State private var remaining: Int
+    @State private var totalSeconds: Int
     @State private var running = true
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(title: String, minutes: Int) {
+    init(title: String, minutes: Int, onDone: (() -> Void)? = nil) {
         self.title = title
         self.minutes = max(minutes, 1)
+        self.onDone = onDone
         _remaining = State(initialValue: max(minutes, 1) * 60)
+        _totalSeconds = State(initialValue: max(minutes, 1) * 60)
     }
 
     var body: some View {
@@ -172,7 +176,7 @@ struct FocusTimerView: View {
                 .foregroundStyle(theme.inkOnBackground)
                 .multilineTextAlignment(.center)
             ZStack {
-                RingMeter(progress: 1 - Double(remaining) / Double(minutes * 60),
+                RingMeter(progress: 1 - Double(remaining) / Double(max(totalSeconds, 1)),
                           size: 230, line: 16)
                 Text(String(format: "%d:%02d", remaining / 60, remaining % 60))
                     .font(.paceHeading(46)).fontWeight(.semibold)
@@ -185,22 +189,33 @@ struct FocusTimerView: View {
             .clipShape(Circle())
             HStack(spacing: 12) {
                 Image("SkipFront").resizable().scaledToFit().frame(width: 56, height: 56)
-                Text("I am right here. No rush.")
+                Text("Skip is sailing with you.")
                     .font(.paceBody(15)).foregroundStyle(theme.secondaryOnBackground)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 Button(running ? "Pause" : "Resume") { running.toggle() }
                     .buttonStyle(FocusPill(filled: false))
                     .accessibilityIdentifier("focus.pause")
+                Button("+5") {
+                    remaining += 300
+                    totalSeconds += 300
+                }
+                .buttonStyle(FocusPill(filled: false))
+                .accessibilityIdentifier("focus.extend")
                 Button("Done") {
                     RealTime.record(title: title, planned: Double(minutes),
-                                    real: Double(minutes * 60 - remaining) / 60.0)
-                    extras.celebrate()
+                                    real: Double(max(0, totalSeconds - remaining)) / 60.0)
+                    if let onDone { onDone() } else { extras.celebrate() }
                     dismiss()
                 }
                 .buttonStyle(FocusPill(filled: true))
                 .accessibilityIdentifier("focus.done")
             }
+            Button("Not now") { dismiss() }
+                .font(.paceBody(14)).fontWeight(.semibold)
+                .foregroundStyle(theme.secondaryOnBackground)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("focus.cancel")
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

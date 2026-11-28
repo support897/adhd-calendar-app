@@ -64,6 +64,17 @@ extension StateStore {
             root["tasks"] = tasks
         }
     }
+
+    /// Exports the complete saved document, including fields this
+    /// native model does not read, without changing the source record.
+    static func exportStateJSON(uid: String) async -> Data? {
+        let ref = Firestore.firestore()
+            .collection("users").document(uid)
+            .collection("data").document("state")
+        guard let snapshot = try? await ref.getDocument(),
+              let json = snapshot.data()?["stateJson"] as? String else { return nil }
+        return Data(json.utf8)
+    }
 }
 
 // MARK: - The Archive screen

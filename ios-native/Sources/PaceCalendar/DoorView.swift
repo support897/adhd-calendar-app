@@ -1,11 +1,7 @@
 import SwiftUI
 
-/// THE DOOR — new shape of record (Phase 1 screen list):
-/// app name · Google · Apple · one small "Email instead".
-/// Nothing else on the screen. Budget: 5 words, as the spec
-/// itself enumerates them: "Pace Calendar", Google, Apple,
-/// "Email instead". No emojis. The mark of record stands
-/// above the name (variant D, the same art as the app icon).
+/// THE DOOR — Pace Calendar, Apple, Google, email, and a free
+/// browse path. The existing mark and sign-in actions stay in place.
 struct DoorView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var theme: ThemeStore
@@ -28,20 +24,20 @@ struct DoorView: View {
                     .foregroundStyle(theme.inkOnBackground)
                     .padding(.bottom, 26)
 
-                PacePill(title: "Google") {
-                    session.signInWithGoogle()
-                }
-                .accessibilityIdentifier("door.google")
-
                 PacePill(title: "Apple") {
                     session.signInWithApple()
                 }
                 .accessibilityIdentifier("door.apple")
 
+                PacePill(title: "Google") {
+                    session.signInWithGoogle()
+                }
+                .accessibilityIdentifier("door.google")
+
                 NavigationLink {
                     EmailDoorView()
                 } label: {
-                    Text("Email instead")
+                    Text("Use my email")
                         .font(.paceBody(15))
                         .fontWeight(.semibold)
                         .foregroundStyle(theme.accentOnBackground)
@@ -49,6 +45,23 @@ struct DoorView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("door.emailInstead")
+
+                HStack(spacing: 4) {
+                    Text("Free forever ·")
+                        .font(.paceBody(12))
+                        .foregroundStyle(PaceColor.softInk)
+                    NavigationLink {
+                        HomeView()
+                            .toolbar(.visible, for: .navigationBar)
+                    } label: {
+                        Text("Just looking")
+                            .font(.paceBody(12))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(theme.accentOnBackground)
+                    }
+                    .accessibilityIdentifier("door.justLooking")
+                }
+                .padding(.top, 4)
 
                 Spacer()
             }

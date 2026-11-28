@@ -25,8 +25,8 @@ struct TripleRingsCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 18) {
                     ring("Day", dayValue, PaceColor.stillWater)
-                    ring("Habits", habitValue, PaceColor.waterMid)
-                    ring("Goals", goalValue, PaceColor.pine)
+                    ring("Habits", habitValue, PaceColor.green)
+                    ring("Goals", goalValue, PaceColor.sage)
                     Spacer(minLength: 0)
                 }
                 EnergyWave()

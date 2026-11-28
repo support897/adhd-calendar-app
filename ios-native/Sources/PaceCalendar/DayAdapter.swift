@@ -14,6 +14,9 @@ struct PaceInstance: Identifiable {
     var displayTitle: String
     var displayDurationMin: Double
     var shrunk: Bool = false
+    var plannedStartMinute: Int? = nil
+    var plannedDurationMin: Double? = nil
+    var isFixed: Bool = false
     var status: String { task.status }
     var id: String { task.id + "@" + dayKey }
 }
@@ -22,6 +25,9 @@ struct AdaptedDay {
     var visible: [PaceInstance] = []
     var parked: [PaceInstance] = []
     var done: [PaceInstance] = []
+    var timeline: [PaceInstance] = []
+    var plannedMinutes: Int = 0
+    var capacityMinutes: Int = 0
     var stretch: PaceInstance? = nil   // tomorrow's first, on a full day
 }
 
@@ -225,6 +231,87 @@ enum DayAdapter {
         result.parked = sortForDayOrder(parked, dayKey: dayKey, state: state)
         result.visible = sortForDayOrder(result.visible, dayKey: dayKey, state: state)
         return result
+    }
+
+    /// The Today screen uses the approved mood plan while the
+    /// calendar keeps its established day-adaptation behaviour.
+    static func pacedDay(on dayKey: String, state: PaceState,
+                        now: Int? = nil, promotedIDs: Set<String> = []) -> AdaptedDay {
+        let currentMinute: Int
+        if let now {
+            currentMinute = now
+        } else {
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: Date())
+            currentMinute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        }
+
+        let all = instances(on: dayKey, state: state)
+        let mood = PaceMood(feeling: state.feelings[dayKey])
+        let hasPriority = all.contains {
+            ($0.task.time?.isEmpty ?? true) && !$0.task.essential && $0.task.priority > 0
+        }
+        let planTasks: [PlanTask] = all.map { instance in
+            let task = instance.task
+            let fixed = task.time.map { !$0.isEmpty } ?? false
+            let guess = max(1, Int(task.durationMin.rounded()))
+            let sizes = PaceEngine.taskSizes(guess: guess)
+            let minute = Self.minuteOfDay(task.time)
+            let tier: Int
+            if promotedIDs.contains(task.id) || task.essential || task.priority >= 2 {
+                tier = 0
+            } else if task.priority > 0 || !hasPriority {
+                tier = 1
+            } else {
+                tier = 2
+            }
+            let done = instance.status == "done"
+            return PlanTask(
+                id: task.id,
+                title: task.title,
+                fixed: fixed,
+                at: minute,
+                regular: fixed ? guess : sizes.ok,
+                small: fixed ? guess : sizes.bad,
+                big: fixed ? guess : sizes.great,
+                tier: tier,
+                parked: false,
+                doneStart: done ? (fixed ? minute : currentMinute) : nil,
+                doneDuration: done ? guess : nil
+            )
+        }
+
+        let plan = PaceEngine.plan(planTasks, mood: mood, now: currentMinute)
+        var planned: [PaceInstance] = []
+        for item in plan.items {
+            guard var instance = all.first(where: { $0.task.id == item.id }) else { continue }
+            instance.plannedStartMinute = item.start
+            instance.plannedDurationMin = Double(item.minutes)
+            instance.isFixed = item.task.fixed
+            planned.append(instance)
+        }
+
+        var result = AdaptedDay()
+        result.timeline = planned.sorted {
+            ($0.plannedStartMinute ?? 0) < ($1.plannedStartMinute ?? 0)
+        }
+        result.visible = result.timeline.filter { $0.status != "done" }
+        result.done = result.timeline.filter { $0.status == "done" }
+        result.parked = plan.parked.compactMap { item in
+            guard var instance = all.first(where: { $0.task.id == item.id }) else { return nil }
+            instance.isFixed = item.fixed
+            instance.plannedDurationMin = Double(PaceEngine.minutes(item, mood: mood))
+            return instance
+        }
+        result.plannedMinutes = plan.remaining
+        result.capacityMinutes = plan.capacity
+        return result
+    }
+
+    private static func minuteOfDay(_ time: String?) -> Int {
+        guard let time else { return 0 }
+        let parts = time.split(separator: ":")
+        guard parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]) else { return 0 }
+        return min(23, max(0, hour)) * 60 + min(59, max(0, minute))
     }
 
     /// dayScore of record: progress is scored against the

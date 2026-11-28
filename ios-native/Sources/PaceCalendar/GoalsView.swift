@@ -15,6 +15,11 @@ struct GoalsView: View {
     @EnvironmentObject private var theme: ThemeStore
     @State private var showAdd = false
     @State private var showJoin = false
+    @StateObject private var goalExtras = GoalExtras.shared
+
+    private var mood: PaceMood {
+        PaceMood(feeling: session.state?.feelings[PaceState.todayString])
+    }
 
     var body: some View {
         NavigationStack {
@@ -32,8 +37,12 @@ struct GoalsView: View {
                                             .font(.paceHeading(30)).fontWeight(.semibold)
                                             .foregroundStyle(PaceColor.white)
                                         Text("\(state.goals.count) goals")
-                                            .font(.paceBody(14)).fontWeight(.semibold)
+                                            .font(.paceHeading(21)).fontWeight(.bold)
                                             .foregroundStyle(PaceColor.white)
+                                        Text(mood == .bad ? "Short steps today. Showing up counts." :
+                                             (mood == .great ? "Big steps today. Room to grow." : "Regular steps today."))
+                                            .font(.paceBody(12)).fontWeight(.semibold)
+                                            .foregroundStyle(PaceColor.white.opacity(0.9))
                                     }
                                     Spacer(minLength: 0)
                                     Image("SkipPoint").resizable().scaledToFit().frame(width: 62, height: 62)
@@ -95,6 +104,10 @@ struct GoalsView: View {
             .sheet(isPresented: $showAdd) { AddGoalView() }
             .sheet(isPresented: $showJoin) { JoinGoalView() }
             .accessibilityIdentifier("goals.list")
+            .task(id: session.userID) {
+                if let uid = session.userID { await goalExtras.load(uid: uid) }
+                else { goalExtras.reset() }
+            }
         }
     }
 
@@ -127,71 +140,45 @@ struct GoalsView: View {
         let today = PaceState.todayString
         let progress = GoalPlanner.progress(goal: goal, tasks: state.tasks, today: today)
         let colour = Self.colour(for: goal)
+        let fraction = progress.total > 0 ? Double(progress.done) / Double(progress.total) : 0
         return NavigationLink {
             GoalDetailView(goal: goal)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: (goal.icon?.isEmpty == false ? goal.icon! : Self.symbol(for: goal.category)))
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(PaceColor.white)
-                        .frame(width: 38, height: 38)
-                        .background(LinearGradient(colors: [colour, colour.opacity(0.7)],
-                                                   startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    Text(goal.shortName)
-                        .font(.paceBody(17))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.inkOnCard)
-                        .multilineTextAlignment(.leading)
+                HStack(spacing: 12) {
+                    GoalProgressRing(progress: fraction, size: 62, colour: colour)
+                        .accessibilityIdentifier("goals.percent.\(goal.id)")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(goal.shortName)
+                            .font(.paceHeading(17)).fontWeight(.bold)
+                            .foregroundStyle(theme.inkOnCard)
+                            .multilineTextAlignment(.leading)
+                        Text("\(progress.done) of \(progress.total) steps · \(dueLabel(goal))")
+                            .font(.paceBody(11)).fontWeight(.semibold)
+                            .foregroundStyle(theme.secondaryOnCard)
+                            .lineLimit(1)
+                    }
                     Spacer(minLength: 0)
-                    CountPill(text: "\(progress.done)/\(progress.total)")
+                    Image(systemName: goal.icon?.isEmpty == false ? goal.icon! : Self.symbol(for: goal.category))
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(colour)
                 }
                 if progress.complete {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(colour)
-                        Text("All done")
-                            .font(.paceBody(15))
+                    HStack(spacing: 7) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(PaceColor.green)
+                        Text("All done").font(.paceBody(13)).fontWeight(.semibold)
                             .foregroundStyle(theme.secondaryOnCard)
                     }
                 } else if let next = progress.next {
-                    Text(next.title)
-                        .font(.paceBody(15))
-                        .foregroundStyle(theme.secondaryOnCard)
-                        .lineLimit(1)
-                }
-                // Her word (16 Nov, steer 4): every card
-                // shows its percentage done — one small
-                // number WITH the soft bar (the bar stays).
-                // Steps done of total, from the plan data
-                // the card already holds. This supersedes
-                // the 13 Nov no-percent shape line.
-                HStack(spacing: 8) {
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(colour.opacity(0.18))
-                            Capsule().fill(colour)
-                                .frame(width: progress.total > 0
-                                       ? geo.size.width * CGFloat(progress.done) / CGFloat(progress.total) : 0)
-                        }
-                    }
-                    .frame(height: 9)
-                    Text("\(progress.total > 0 ? Int((100.0 * Double(progress.done) / Double(progress.total)).rounded()) : 0)%")
-                        .font(.paceBody(12))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.secondaryOnCard)
-                        .accessibilityIdentifier("goals.percent.\(goal.id)")
+                    GoalStepSummary(step: next, mood: mood)
                 }
             }
-            .padding(16)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(PaceColor.white)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(colour, lineWidth: 1.5)
-            )
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(colour.opacity(0.55), lineWidth: 1.5))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("goals.entry.\(goal.id)")
@@ -199,6 +186,14 @@ struct GoalsView: View {
             Button { session.archiveGoal(goal.id) } label: { Label("Archive goal", systemImage: "archivebox") }
             Button(role: .destructive) { session.deleteGoal(goal.id) } label: { Label("Delete goal", systemImage: "trash") }
         }
+    }
+
+    private func dueLabel(_ goal: PaceGoal) -> String {
+        guard let end = goal.end, let date = PaceState.date(fromKey: end) else { return "No date" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_AU")
+        formatter.dateFormat = "d MMM"
+        return formatter.string(from: date)
     }
 
     /// One goal, one colour: the category colour of record
@@ -216,9 +211,9 @@ struct GoalsView: View {
     }
 
     static var categoryColours: [String: String] {
-        var d: [String: String] = ["other": "#7A8699"]
-        for k in CategoryStore.all { d[k.id] = k.colour }
-        return d
+        ["health": "#35704E", "work": "#3F536E", "school": "#5B6BD5",
+         "money": "#6B5BB0", "home": "#2F8F83", "personal": "#8E7CC3",
+         "other": "#7A8699"]
     }
 
     /// A designed icon per card (SF Symbols; never emoji).

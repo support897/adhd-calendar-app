@@ -201,6 +201,7 @@ struct WizardShell<Content: View>: View {
     let total: Int
     let prompt: String
     let nextTitle: String
+    var nextIdentifier: String = "wizard.next"
     var canNext: Bool = true
     let back: () -> Void
     let next: () -> Void
@@ -240,7 +241,7 @@ struct WizardShell<Content: View>: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canNext)
-                .accessibilityIdentifier("wizard.next")
+                .accessibilityIdentifier(nextIdentifier)
             }
         }
         .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
@@ -249,7 +250,7 @@ struct WizardShell<Content: View>: View {
 }
 
 enum WizardLook {
-    static let colours = ["#5B6BD5", "#4858C4", "#8E7CC3", "#6B5BB0", "#35704E", "#2F8F83", "#3F536E", "#21392E", "#7A8699", "#D9534F", "#E07A5F", "#F2A541", "#E9C46A", "#8AB17D", "#2A9D8F", "#4CC9F0", "#4361EE", "#B5179E", "#F28DB2", "#8D6E63"]
+    static let colours = ["#5B6BD5", "#4858C4", "#8B99E4", "#8CC5B0", "#35704E", "#2F8F83", "#3F536E", "#21392E", "#7A8699", "#6B5BB0", "#8E7CC3", "#AEB8EC"]
     static var icons: [String] { IconBank.all }
     static func color(_ hex: String) -> Color {
         if hex.hasPrefix("#"), hex.count == 7, let v = UInt32(hex.dropFirst(), radix: 16) { return Color(hex: v) }
@@ -540,32 +541,43 @@ struct GoalWizard: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var extras: ExtrasStore
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var voice = VoiceBox()
 
     @State private var step = 0
     @State private var title = ""
     @State private var why = ""
-    @State private var weeks = 8
+    @State private var days = 30
     @State private var pace = "daily"
     @State private var mins = 20
     @State private var category = "personal"
 
-    private let total = 6
-    private let cats: [(String, String)] = [("personal", "Personal"), ("school", "School"), ("work", "Work"),
-                                            ("health", "Health"), ("money", "Money"), ("home", "Home"), ("other", "Other")]
+    private struct GoalKind: Identifiable {
+        let id: String
+        let label: String
+        let symbol: String
+    }
 
-    private var endKey: String { HabitsView.addDays(PaceState.todayString, weeks * 7) }
-    private var prompts: [String] {
-        ["What do you want to reach?", "Why does it matter?", "By when?", "How often?", "What kind of goal?", "Ready?"]
+    private let total = 6
+    private let kinds = [
+        GoalKind(id: "health", label: "Health", symbol: "heart.fill"),
+        GoalKind(id: "work", label: "Work", symbol: "briefcase.fill"),
+        GoalKind(id: "school", label: "School", symbol: "book.fill"),
+        GoalKind(id: "money", label: "Money", symbol: "banknote.fill"),
+        GoalKind(id: "home", label: "Home", symbol: "house.fill"),
+        GoalKind(id: "personal", label: "Personal", symbol: "star.fill"),
+    ]
+    private let prompts = ["What do you want to reach?", "Why does it matter?", "By when?",
+                           "How often?", "What kind of goal?", "Ready?"]
+    private var stepCount: Int { PaceEngine.stepCount(days: days, how: pace) }
+    private var weeks: Int { max(1, Int((Double(days) / 7.0).rounded())) }
+    private var paceLabel: String {
+        pace == "daily" ? "every day" : (pace == "weekdays" ? "on weekdays" : "Mon Wed Fri")
     }
-    private var stepCount: Int {
-        GoalPlanner.buildPlan(title: title, category: category, start: PaceState.todayString,
-                              end: endKey, pace: pace, mins: mins).count
-    }
+    private var endKey: String { GoalPlanner.addDays(PaceState.todayString, days) }
 
     var body: some View {
         WizardShell(step: step, total: total, prompt: prompts[step],
                     nextTitle: step == total - 1 ? "Make my plan" : "Next",
+                    nextIdentifier: step == total - 1 ? "goal.make" : "wizard.next",
                     canNext: step != 0 || !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                     back: { withAnimation { step -= 1 } },
                     next: advance) {
@@ -575,65 +587,92 @@ struct GoalWizard: View {
                     .font(.paceBody(18)).foregroundStyle(PaceColor.pine).lineLimit(2...4)
                     .padding(14).background(PaceColor.white)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(PaceColor.waterMid, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(PaceColor.waterMid, lineWidth: 1))
                     .accessibilityIdentifier("wizard.goalTitle")
-                Button { voice.toggle { heard in title = heard } } label: {
-                    Image(systemName: voice.listening ? "mic.fill" : "mic").font(.system(size: 20))
-                        .foregroundStyle(PaceColor.waterDeep).frame(width: 52, height: 52)
-                        .background(PaceColor.white).clipShape(Circle())
-                        .overlay(Circle().stroke(PaceColor.waterMid, lineWidth: 1))
-                }
-                .buttonStyle(.plain).accessibilityLabel("Speak")
             case 1:
-                TextField("Optional: your why", text: $why, axis: .vertical)
-                    .font(.paceBody(17)).foregroundStyle(PaceColor.pine).lineLimit(2...4)
-                    .padding(14).background(PaceColor.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(PaceColor.waterMid, lineWidth: 1))
-                    .accessibilityIdentifier("wizard.why")
-                Text("Pace shows it to you on hard days.").font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField("Pace shows it to you on hard days", text: $why, axis: .vertical)
+                        .font(.paceBody(17)).foregroundStyle(PaceColor.pine).lineLimit(2...4)
+                        .padding(14).background(PaceColor.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(PaceColor.waterMid, lineWidth: 1))
+                        .accessibilityIdentifier("wizard.why")
+                    Text("Pace shows it to you on hard days.")
+                        .font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
+                }
             case 2:
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
-                    ForEach([(2, "2 weeks"), (4, "1 month"), (8, "2 months"), (13, "3 months"), (26, "6 months")], id: \.0) { w, l in
-                        WizardChip(label: l, on: weeks == w) { weeks = w }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)],
+                          alignment: .leading, spacing: 8) {
+                    ForEach([(14, "2 weeks"), (30, "1 month"), (60, "2 months"), (90, "3 months")], id: \.0) { value, label in
+                        WizardChip(label: label, on: days == value) { days = value }
                     }
                 }
+                .accessibilityIdentifier("goal.deadline")
             case 3:
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
-                    WizardChip(label: "Every day", on: pace == "daily") { pace = "daily" }
-                    WizardChip(label: "Weekdays", on: pace == "weekdays") { pace = "weekdays" }
-                    WizardChip(label: "Mon Wed Fri", on: pace == "three") { pace = "three" }
-                }
-                Text("Minutes a day").font(.paceBody(13)).fontWeight(.bold).textCase(.uppercase)
-                    .foregroundStyle(PaceColor.waterDeep)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 8)], alignment: .leading, spacing: 8) {
-                    ForEach([10, 15, 20, 25, 30, 45], id: \.self) { m in
-                        WizardChip(label: "\(m) min", on: mins == m) { mins = m }
+                VStack(alignment: .leading, spacing: 12) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 115), spacing: 8)],
+                              alignment: .leading, spacing: 8) {
+                        WizardChip(label: "Every day", on: pace == "daily") { pace = "daily" }
+                        WizardChip(label: "Weekdays", on: pace == "weekdays") { pace = "weekdays" }
+                        WizardChip(label: "Mon Wed Fri", on: pace == "three") { pace = "three" }
+                    }
+                    Text("Minutes a day").font(.paceBody(13)).fontWeight(.bold)
+                        .textCase(.uppercase).foregroundStyle(PaceColor.waterDeep)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)],
+                              alignment: .leading, spacing: 8) {
+                        ForEach([10, 15, 20, 30, 45], id: \.self) { value in
+                            WizardChip(label: "\(value)", on: mins == value) { mins = value }
+                        }
                     }
                 }
+                .accessibilityIdentifier("goal.pace")
             case 4:
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
-                    ForEach(cats, id: \.0) { id, label in
-                        WizardChip(label: label, on: category == id) { category = id }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)],
+                          alignment: .leading, spacing: 8) {
+                    ForEach(kinds) { kind in
+                        Button { category = kind.id } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: kind.symbol)
+                                    .foregroundStyle(WizardLook.color(GoalsView.categoryColours[kind.id] ?? "#5B6BD5"))
+                                Text(kind.label).font(.paceBody(14)).fontWeight(.semibold)
+                                    .foregroundStyle(PaceColor.pine)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .padding(.horizontal, 8)
+                            .background(category == kind.id ? PaceColor.waterLight.opacity(0.28) : PaceColor.white)
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(category == kind.id ? PaceColor.waterDeep : PaceColor.lineMist,
+                                                      lineWidth: category == kind.id ? 2 : 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("goal.kind.\(kind.id)")
                     }
                 }
             default:
                 PaceCard {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
-                            Image(systemName: GoalsView.symbol(for: category)).font(.system(size: 22))
-                                .foregroundStyle(PaceColor.white).frame(width: 46, height: 46)
+                            Image(systemName: GoalsView.symbol(for: category))
+                                .font(.system(size: 22)).foregroundStyle(PaceColor.white)
+                                .frame(width: 46, height: 46)
                                 .background(WizardLook.color(GoalsView.categoryColours[category] ?? "#5B6BD5"))
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            Text(title).font(.paceHeading(19)).fontWeight(.semibold).foregroundStyle(PaceColor.pine)
+                            Text(title).font(.paceHeading(19)).fontWeight(.semibold)
+                                .foregroundStyle(PaceColor.pine)
                         }
-                        Text("Pace will cut it into \(stepCount) small steps.")
-                            .font(.paceBody(15)).foregroundStyle(PaceColor.pine)
-                        Text("About \(mins) minutes, \(pace == "daily" ? "every day" : pace == "weekdays" ? "on weekdays" : "Mon Wed Fri"), done in \(weeks) weeks.")
+                        Text("Pace will cut it into \(stepCount) small steps. About \(mins) minutes, \(paceLabel), done in \(weeks) weeks.")
                             .font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
+                            .accessibilityIdentifier("wizard.goalReview")
+                        if !why.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text(why).font(.paceBody(13)).foregroundStyle(PaceColor.pine)
+                        }
+                        GoalMathCard(minutes: mins)
+                            .accessibilityIdentifier("goal.mathCard")
                     }
                 }
-                .accessibilityIdentifier("wizard.goalReview")
+                .accessibilityIdentifier("goal.preview")
             }
         }
         .navigationTitle("New goal")
@@ -641,20 +680,18 @@ struct GoalWizard: View {
     }
 
     private func advance() {
-        if step == 0 { category = QuickParse.categoryFor(title).id == "other" ? category : mapCat(QuickParse.categoryFor(title).id) }
         if step < total - 1 {
             withAnimation { step += 1 }
-        } else {
-            let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-            session.addGoal(title: t, end: endKey, pace: pace, mins: mins, category: category)
-            extras.celebrate()
-            PlusClose.fire()
-            dismiss()
+            return
         }
-    }
-
-    private func mapCat(_ id: String) -> String {
-        cats.contains { $0.0 == id } ? id : category
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty else { return }
+        session.addPacedGoal(title: cleanTitle, why: why, end: endKey, pace: pace,
+                             mins: mins, category: category,
+                             icon: GoalsView.symbol(for: category))
+        extras.celebrate()
+        PlusClose.fire()
+        dismiss()
     }
 }
 
@@ -667,23 +704,18 @@ struct PlusChooser: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        Image("SkipFront").resizable().scaledToFit().frame(width: 64, height: 64)
-                        Text("What would you like to add?")
-                            .font(.paceHeading(22)).fontWeight(.semibold)
-                            .foregroundStyle(theme.inkOnBackground)
-                    }
-                    tile("checkmark.circle.fill", "A task", "Say it in one sentence", "plus.task") { TaskSentenceView() }
-                    tile("target", "A goal", "Pace cuts it into small steps", "plus.goal") { GoalSentenceView() }
-                    tile("leaf.fill", "A habit", "Something you do again and again", "plus.habit") { HabitWizard() }
-                    tile("mic.fill", "Talk to Skip", "Say it, type it, or read notes", "plus.talk") { TalkView() }
-                    tile("checklist", "A to-do", "Just one line", "plus.todo") { QuickTodoView() }
-                    tile("list.bullet.rectangle", "Quick form", "Everything on one page", "plus.form") {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                          spacing: 10) {
+                    tile("checkmark", "Task", "plus.task", PaceColor.stillWater) { TaskSentenceView() }
+                    tile("target", "Goal", "plus.goal", PaceColor.green) { GoalSentenceView() }
+                    tile("leaf.fill", "Habit", "plus.habit", PaceColor.sage) { HabitWizard() }
+                    tile("mic.fill", "Talk", "plus.talk", PaceColor.waterDeep) { TalkView() }
+                    tile("list.bullet", "To-do", "plus.todo", PaceColor.green) { QuickTodoView() }
+                    tile("list.bullet.rectangle", "Form", "plus.form", PaceColor.steady) {
                         AddEventView(dayKey: PaceState.todayString)
                     }
                 }
-                .padding(20)
+                .padding(16)
             }
             .accessibilityIdentifier("plus.chooser")
             .onReceive(NotificationCenter.default.publisher(for: PlusClose.name)) { _ in dismiss() }
@@ -691,28 +723,30 @@ struct PlusChooser: View {
             .navigationTitle("Add")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.accessibilityIdentifier("plus.close") }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }.accessibilityIdentifier("plus.close")
+                }
             }
         }
     }
 
-    private func tile<D: View>(_ icon: String, _ title: String, _ sub: String, _ id: String,
-                               @ViewBuilder dest: @escaping () -> D) -> some View {
-        NavigationLink { dest() } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon.isEmpty ? "circle.dashed" : icon).font(.system(size: 22)).foregroundStyle(PaceColor.white)
-                    .frame(width: 50, height: 50).background(LinearGradient.paceHero)
-                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.paceHeading(18)).fontWeight(.semibold).foregroundStyle(PaceColor.pine)
-                    Text(sub).font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(PaceColor.waterMid)
+    private func tile<D: View>(_ symbol: String, _ title: String, _ id: String, _ colour: Color,
+                               @ViewBuilder destination: @escaping () -> D) -> some View {
+        NavigationLink { destination() } label: {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 27, weight: .semibold))
+                    .foregroundStyle(colour)
+                    .frame(width: 56, height: 56)
+                    .background(colour.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                Text(title).font(.paceBody(14)).fontWeight(.bold)
+                    .foregroundStyle(theme.inkOnCard)
             }
-            .padding(14).background(PaceColor.white)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(PaceColor.waterMid, lineWidth: 1))
+            .frame(maxWidth: .infinity).frame(minHeight: 112)
+            .padding(10)
+            .background(PaceColor.white)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
@@ -724,162 +758,169 @@ struct HabitWizard: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var extras: ExtrasStore
     @Environment(\.dismiss) private var dismiss
-    @State private var step = 0
-    @FocusState private var fieldFocus: Bool
-    @State private var name = ""
-    @State private var icon = ""
-    @State private var colorHex = "#5B6BD5"
-    @State private var cat: String? = nil
-    @State private var freq = "daily"
-    @State private var wdays: Set<Int> = [2, 3, 4, 5, 6]
-    @State private var perDay = 2
-    @State private var remind = true
-    @State private var times: [Date] = [HabitWizard.at(9, 0)]
 
-    static func at(_ h: Int, _ m: Int) -> Date {
-        Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: Date()) ?? Date()
+    @State private var step = 0
+    @State private var name = ""
+    @State private var frequency = "daily"
+    @State private var remind = true
+    @State private var cue = "After coffee"
+    @State private var icon = ""
+    @State private var colourHex = "#5B6BD5"
+    @State private var minutes = 10
+
+    private struct HabitIcon: Identifiable {
+        let id: String
+        let symbol: String
     }
+
+    private let prompts = ["What will you do?", "How often?", "When should Pace remind you?",
+                           "Make it yours.", "Ready?"]
+    private let icons = [
+        HabitIcon(id: "drop", symbol: "drop.fill"), HabitIcon(id: "sun", symbol: "sun.max.fill"),
+        HabitIcon(id: "moon", symbol: "moon.fill"), HabitIcon(id: "heart", symbol: "heart.fill"),
+        HabitIcon(id: "book", symbol: "book.fill"), HabitIcon(id: "cup", symbol: "cup.and.saucer.fill"),
+        HabitIcon(id: "music", symbol: "music.note"), HabitIcon(id: "star", symbol: "star.fill"),
+        HabitIcon(id: "bolt", symbol: "bolt.fill"), HabitIcon(id: "smile", symbol: "face.smiling"),
+        HabitIcon(id: "wind", symbol: "wind"), HabitIcon(id: "pulse", symbol: "waveform"),
+    ]
+    private let colours = ["#5B6BD5", "#4858C4", "#8B99E4", "#8CC5B0", "#35704E", "#21392E"]
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var shownIcon: String { icon.isEmpty ? (IconBank.best(for: cleanName) ?? "star.fill") : icon }
-    private var timeCount: Int { freq == "perday" ? perDay : 1 }
-    private var prompts = ["What will you do?", "How often?", "When should Pace remind you?", "Make it yours.", "Ready?"]
-    private var shownTimes: [Date] {
-        (0..<timeCount).map { i in i < times.count ? times[i] : HabitWizard.at(min(9 + i * 4, 21), 0) }
+    private var frequencyLabel: String {
+        switch frequency {
+        case "pick": return "Certain days"
+        case "perday": return "Many times a day"
+        case "weekly": return "Once a week"
+        default: return "Every day"
+        }
     }
 
     var body: some View {
-        WizardShell(step: step, total: 5,
-                    prompt: prompts[step],
+        WizardShell(step: step, total: 5, prompt: prompts[step],
                     nextTitle: step == 4 ? "Start the streak" : "Next",
                     canNext: step != 0 || !cleanName.isEmpty,
-                    back: { step -= 1 },
-                    next: {
-                        if step < 4 { withAnimation { step += 1 } } else { save() }
-                    }) {
+                    back: { withAnimation { step -= 1 } },
+                    next: advance) {
             switch step {
             case 0:
-                VStack(alignment: .leading, spacing: 12) {
-                    TextField("Like: drink water", text: $name)
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField("Say it plainly", text: $name)
                         .font(.paceBody(18)).foregroundStyle(PaceColor.pine)
-                        .focused($fieldFocus)
                         .padding(14).background(PaceColor.white)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(PaceColor.waterMid, lineWidth: 1))
-                        .contentShape(Rectangle()).onTapGesture { fieldFocus = true }
-                        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { fieldFocus = true } }
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(PaceColor.waterMid, lineWidth: 1))
                         .accessibilityIdentifier("wizard.habitName")
-                    HStack(spacing: 10) {
-                        Image(systemName: shownIcon).font(.system(size: 20)).foregroundStyle(PaceColor.white)
-                            .frame(width: 42, height: 42).background(WizardLook.color(colorHex))
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        Text("Pace picks an icon from your words. You can change it.")
-                            .font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
-                    }
+                    Text("Pace picks an icon from your words. You can change it.")
+                        .font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
                 }
             case 1:
-                VStack(alignment: .leading, spacing: 14) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], alignment: .leading, spacing: 8) {
-                        WizardChip(label: "Every day", on: freq == "daily") { freq = "daily" }
-                        WizardChip(label: "Certain days", on: freq == "pick") { freq = "pick" }
-                        WizardChip(label: "Many times a day", on: freq == "perday") { freq = "perday" }
-                        WizardChip(label: "Once a week", on: freq == "weekly") { freq = "weekly" }
-                    }
-                    .accessibilityIdentifier("habit.freq")
-                    if freq == "pick" || freq == "weekly" {
-                        Text(freq == "pick" ? "Which days?" : "Which day?").font(.paceBody(13)).fontWeight(.bold)
-                            .textCase(.uppercase).foregroundStyle(PaceColor.waterDeep)
-                        HStack(spacing: 6) {
-                            ForEach(Array(["S", "M", "T", "W", "T", "F", "S"].enumerated()), id: \.offset) { i, l in
-                                let d = i + 1
-                                let on = wdays.contains(d)
-                                Button {
-                                    if freq == "weekly" { wdays = [d] }
-                                    else if on { if wdays.count > 1 { wdays.remove(d) } } else { wdays.insert(d) }
-                                } label: {
-                                    Text(l).font(.paceBody(15)).fontWeight(.bold)
-                                        .foregroundStyle(on ? PaceColor.white : PaceColor.stillWater)
-                                        .frame(maxWidth: .infinity).frame(height: 44)
-                                        .background(on ? PaceColor.stillWater : PaceColor.white)
-                                        .clipShape(Circle())
-                                        .overlay(Circle().stroke(PaceColor.waterMid, lineWidth: on ? 0 : 1))
-                                }
-                                .buttonStyle(.plain).accessibilityIdentifier("habit.day.\(d)")
-                            }
-                        }
-                    }
-                    if freq == "perday" {
-                        Stepper("\(perDay) times a day", value: $perDay, in: 2...8)
-                            .font(.paceBody(17)).foregroundStyle(PaceColor.pine)
-                            .padding(12).background(PaceColor.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .accessibilityIdentifier("habit.perDay")
-                    }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)],
+                          alignment: .leading, spacing: 8) {
+                    WizardChip(label: "Every day", on: frequency == "daily") { frequency = "daily" }
+                    WizardChip(label: "Certain days", on: frequency == "pick") { frequency = "pick" }
+                    WizardChip(label: "Many times a day", on: frequency == "perday") { frequency = "perday" }
+                    WizardChip(label: "Once a week", on: frequency == "weekly") { frequency = "weekly" }
                 }
+                .accessibilityIdentifier("habit.freq")
             case 2:
                 VStack(alignment: .leading, spacing: 12) {
-                    Toggle("Remind me", isOn: $remind).font(.paceBody(17)).foregroundStyle(PaceColor.pine)
-                        .tint(PaceColor.stillWater)
+                    Toggle("Remind me", isOn: $remind)
+                        .font(.paceBody(16)).fontWeight(.semibold).tint(PaceColor.stillWater)
                         .padding(12).background(PaceColor.white)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .accessibilityIdentifier("habit.remind")
                     if remind {
-                        ForEach(0..<timeCount, id: \.self) { i in
-                            DatePicker(timeCount > 1 ? "Time \(i + 1)" : "Time",
-                                       selection: Binding(get: { shownTimes[i] },
-                                                          set: { v in
-                                                              var t = shownTimes; t[i] = v; times = t }),
-                                       displayedComponents: .hourAndMinute)
-                                .font(.paceBody(17)).foregroundStyle(PaceColor.pine)
-                                .padding(12).background(PaceColor.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .accessibilityIdentifier("habit.time.\(i)")
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)],
+                                  alignment: .leading, spacing: 8) {
+                            ForEach(["After coffee", "After lunch", "Before bed", "When I sit down"], id: \.self) { value in
+                                WizardChip(label: value, on: cue == value) { cue = value }
+                            }
                         }
+                        Text("An if-then cue (\"after coffee, I stretch\") makes habits stick far better than a bare time.")
+                            .font(.paceBody(12)).foregroundStyle(PaceColor.softInk)
                     }
                 }
             case 3:
-                VStack(alignment: .leading, spacing: 16) {
-                    KindPicker(title: "Which category?", selection: Binding(get: { cat }, set: { v in
-                        cat = v
-                        if colorHex == "#5B6BD5", let v, let k = CategoryStore.find(v) { colorHex = k.colour }
-                    }), idPrefix: "habit")
-                    LookPicker(colorHex: $colorHex, icon: $icon, hint: cleanName)
-                }
-            default:
-                PaceCard {
-                    HStack(spacing: 12) {
-                        Image(systemName: shownIcon).font(.system(size: 22)).foregroundStyle(PaceColor.white)
-                            .frame(width: 46, height: 46).background(WizardLook.color(colorHex))
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(cleanName).font(.paceHeading(19)).fontWeight(.semibold).foregroundStyle(PaceColor.pine)
-                            Text(summary).font(.paceBody(13)).foregroundStyle(PaceColor.softInk)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Icon").font(.paceBody(13)).fontWeight(.bold).textCase(.uppercase)
+                        .foregroundStyle(PaceColor.waterDeep)
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(48), spacing: 8), count: 4),
+                              alignment: .leading, spacing: 8) {
+                        ForEach(icons) { item in
+                            Button { icon = item.symbol } label: {
+                                Image(systemName: item.symbol)
+                                    .font(.system(size: 19, weight: .semibold))
+                                    .foregroundStyle(shownIcon == item.symbol ? PaceColor.waterDeep : PaceColor.pine)
+                                    .frame(width: 48, height: 48)
+                                    .background(shownIcon == item.symbol ? PaceColor.waterLight.opacity(0.25) : PaceColor.white)
+                                    .clipShape(Circle())
+                                    .overlay(Circle().stroke(shownIcon == item.symbol ? PaceColor.waterDeep : PaceColor.lineMist,
+                                                             lineWidth: shownIcon == item.symbol ? 2 : 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("habit.icon.\(item.id)")
+                        }
+                    }
+                    Text("Colour").font(.paceBody(13)).fontWeight(.bold).textCase(.uppercase)
+                        .foregroundStyle(PaceColor.waterDeep)
+                    HStack(spacing: 8) {
+                        ForEach(colours, id: \.self) { value in
+                            Button { colourHex = value } label: {
+                                Circle().fill(WizardLook.color(value))
+                                    .frame(width: 38, height: 38)
+                                    .overlay(Circle().stroke(colourHex == value ? PaceColor.pine : PaceColor.lineMist,
+                                                            lineWidth: colourHex == value ? 3 : 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("habit.colour.\(value)")
                         }
                     }
                 }
+            default:
+                PaceCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
+                            Image(systemName: shownIcon).font(.system(size: 22)).foregroundStyle(PaceColor.white)
+                                .frame(width: 46, height: 46)
+                                .background(WizardLook.color(colourHex))
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(cleanName).font(.paceHeading(19)).fontWeight(.semibold)
+                                    .foregroundStyle(PaceColor.pine)
+                                Text(frequencyLabel + (remind ? " · " + cue : ""))
+                                    .font(.paceBody(12)).foregroundStyle(PaceColor.softInk)
+                            }
+                        }
+                        Text("How long on a regular day?")
+                            .font(.paceBody(13)).fontWeight(.bold).foregroundStyle(PaceColor.pine)
+                        HStack(spacing: 6) {
+                            ForEach([2, 5, 10, 20, 30], id: \.self) { value in
+                                WizardChip(label: "\(value)m", on: minutes == value) { minutes = value }
+                            }
+                        }
+                        PaceSizePreview(values: PaceSizeValues(goalMinutes: minutes),
+                                        showPaceThinks: false)
+                    }
+                }
+                .accessibilityIdentifier("habit.ready")
             }
         }
         .navigationTitle("New habit")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var summary: String {
-        var h = PaceHabit(id: "", name: "", freq: freq, wdays: Array(wdays), perDay: perDay)
-        h.times = []
-        var s = h.freqLabel
-        if remind { s += ", at " + shownTimes.map(Self.hhmm).joined(separator: ", ") }
-        return s
-    }
-    static func hhmm(_ d: Date) -> String {
-        let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-        return String(format: "%02d:%02d", c.hour ?? 9, c.minute ?? 0)
-    }
-
-    private func save() {
-        var extra: [String: Any] = ["icon": shownIcon, "color": colorHex, "freq": freq,
-                                    "perDay": freq == "perday" ? perDay : 1,
-                                    "remind": remind, "times": shownTimes.map(Self.hhmm)]
-        if freq == "pick" || freq == "weekly" { extra["wdays"] = wdays.sorted() }
-        if let cat { extra["cat"] = cat }
+    private func advance() {
+        if step < 4 {
+            withAnimation { step += 1 }
+            return
+        }
+        let sizes = PaceEngine.sizes(minutes)
+        let extra: [String: Any] = [
+            "icon": shownIcon, "color": colourHex, "freq": frequency,
+            "perDay": frequency == "perday" ? 2 : 1,
+            "remind": remind, "cue": remind ? cue : "", "minutes": minutes,
+            "sizeRule": ["short": sizes.bad, "regular": sizes.ok, "big": sizes.great],
+        ]
         session.addHabit(name: cleanName, extra: extra)
         extras.celebrate()
         PlusClose.fire()

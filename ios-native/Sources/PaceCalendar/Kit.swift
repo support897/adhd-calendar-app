@@ -75,7 +75,7 @@ final class ExtrasStore: ObservableObject {
         "Small step, real step."
     ]
 
-    func celebrate() {
+    func celebrate(showBanner: Bool = true) {
         let line = Self.lines.randomElement() ?? "Done."
         switch reward {
         case .calm:
@@ -85,6 +85,7 @@ final class ExtrasStore: ObservableObject {
         case .rush:
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
+        guard showBanner else { return }
         celebrating = line
         let level = reward
         Task { @MainActor in

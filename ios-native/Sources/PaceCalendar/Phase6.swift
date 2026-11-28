@@ -1,69 +1,75 @@
 import SwiftUI
 import UserNotifications
 
-// MARK: - The welcome tour: Skip walks her through every menu
+// MARK: - Skip's short, kind tour
 
 struct TourStep {
-    let tab: String?          // which tab to light up in the mock bar
-    let plus: Bool
-    let art: String           // Skip pose
+    let tab: String?
+    let art: String
     let title: String
     let line: String
-    let icon: String          // big picture on the card
-    let action: String?       // setup button label
+    let icon: String
+}
+
+private struct TourMood: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+
+    static let all: [TourMood] = [
+        TourMood(id: "low", title: "Bad", symbol: "cloud"),
+        TourMood(id: "steady", title: "Ok", symbol: "face.smiling"),
+        TourMood(id: "full", title: "Great", symbol: "sun.max.fill")
+    ]
+}
+
+private struct TourCalendar: Identifiable {
+    let id: String
+    let title: String
+
+    static let all: [TourCalendar] = [
+        TourCalendar(id: "apple", title: "Apple"),
+        TourCalendar(id: "google", title: "Google"),
+        TourCalendar(id: "outlook", title: "Outlook"),
+        TourCalendar(id: "ics", title: ".ics")
+    ]
 }
 
 struct TourView: View {
     @EnvironmentObject private var session: SessionStore
-    @EnvironmentObject private var theme: ThemeStore
     var onFinish: () -> Void
-
     @State private var step = 0
     @State private var bounce = false
     @State private var name = ""
-    @State private var done: Set<Int> = []
+    @State private var selectedMood = "steady"
+    @State private var selectedCalendar: String? = nil
+    @State private var calendarNote: String? = nil
 
     private let steps: [TourStep] = [
-        TourStep(tab: nil, plus: false, art: "SkipFront", title: "Hi, I am Skip",
-                 line: "A one minute tour, then your day is ready. Tap Next, or skip me any time.", icon: "hand.wave.fill", action: nil),
-        TourStep(tab: nil, plus: false, art: "SkipPoint", title: "What should I call you?",
-                 line: "Just a first name.", icon: "person.fill", action: "name"),
-        TourStep(tab: "today", plus: false, art: "SkipPoint", title: "Today",
-                 line: "Your day in one calm place. One next step, big, with a Start button and a timer room.", icon: "sun.max.fill", action: nil),
-        TourStep(tab: "goals", plus: false, art: "SkipPoint", title: "Goals",
-                 line: "Say a big goal. I cut it into small steps you can finish.", icon: "target", action: nil),
-        TourStep(tab: "calendar", plus: false, art: "SkipPoint", title: "Calendar",
-                 line: "Day, week, month, year or a simple list. Your other calendars show here too.", icon: "calendar", action: nil),
-        TourStep(tab: "habits", plus: false, art: "SkipCelebrate", title: "Habits and streaks",
-                 line: "Do it again and again. Keep the flame alive. Rest days are forgiven.", icon: "flame.fill", action: nil),
-        TourStep(tab: "talk", plus: false, art: "SkipPoint", title: "Talk to me",
-                 line: "Say it, type it, or snap a photo of messy notes. I turn it into tasks.", icon: "mic.fill", action: nil),
-        TourStep(tab: nil, plus: true, art: "SkipPoint", title: "The big plus",
-                 line: "Add a task, goal, habit or to-do. One small step at a time.", icon: "plus", action: nil),
-        TourStep(tab: "more", plus: false, art: "SkipPoint", title: "More",
-                 line: "Settings, progress, rewards and your calendars live here.", icon: "ellipsis.circle.fill", action: nil),
-        TourStep(tab: "calendar", plus: false, art: "SkipFront", title: "Bring your calendars in",
-                 line: "iCloud, Google, Outlook, Exchange. I read them all and never change them.", icon: "calendar.badge.plus", action: "Connect my calendars"),
-        TourStep(tab: nil, plus: false, art: "SkipFront", title: "Gentle nudges",
-                 line: "A little buzz before each task, at the right time.", icon: "bell.badge.fill", action: "Turn on nudges"),
-        TourStep(tab: "today", plus: false, art: "SkipRest", title: "Every morning, one tap",
-                 line: "Tell me if it is a Great, Ok or Bad day. I shrink or grow your list to fit.", icon: "face.smiling", action: nil),
-        TourStep(tab: nil, plus: false, art: "SkipCelebrate", title: "You are all set",
-                 line: "Your first win is waiting on Today.", icon: "party.popper.fill", action: nil)
+        TourStep(tab: nil, art: "SkipFront", title: "Hi, I'm Skip",
+                 line: "What should I call you?", icon: "hand.wave.fill"),
+        TourStep(tab: "today", art: "SkipPoint", title: "How are you today?",
+                 line: "No wrong answer.", icon: "face.smiling"),
+        TourStep(tab: "calendar", art: "SkipPoint", title: "Bring your old calendar",
+                 line: "Your events stay fixed. I plan around them.", icon: "calendar"),
+        TourStep(tab: "today", art: "SkipCelebrate", title: "One thing at a time",
+                 line: "I show the next step. The rest waits.", icon: "sparkles")
     ]
 
-    private var s: TourStep { steps[step] }
+    private var current: TourStep { steps[step] }
     private var last: Bool { step == steps.count - 1 }
 
     var body: some View {
         ZStack {
             ThemedBackground().accessibilityIdentifier("tour.screen")
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 topBar
                 Spacer(minLength: 0)
-                Image(s.art).resizable().scaledToFit()
-                    .frame(width: 170, height: 170)
-                    .offset(y: bounce ? -8 : 6)
+                Image(current.art)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 150, height: 150)
+                    .offset(y: bounce ? -6 : 5)
                     .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: bounce)
                     .accessibilityHidden(true)
                 card
@@ -71,127 +77,229 @@ struct TourView: View {
                 miniBar
                 buttons
             }
-            .padding(.horizontal, 22).padding(.bottom, 14)
+            .padding(.horizontal, 22)
+            .padding(.bottom, 14)
         }
-        .onAppear { bounce = true; name = session.state?.profileName ?? "" }
+        .onAppear {
+            bounce = true
+            name = session.state?.profileName ?? ""
+            selectedMood = session.state?.feelings[PaceState.todayString] ?? "steady"
+        }
     }
 
     private var topBar: some View {
-        HStack {
+        HStack(spacing: 8) {
             HStack(spacing: 6) {
-                ForEach(0..<steps.count, id: \.self) { i in
-                    Capsule().fill(i <= step ? PaceColor.stillWater : PaceColor.waterLight.opacity(0.5))
-                        .frame(width: i == step ? 22 : 8, height: 8)
+                ForEach(0..<steps.count, id: \.self) { index in
+                    Capsule()
+                        .fill(index == step ? PaceColor.stillWater : PaceColor.waterLight.opacity(0.55))
+                        .frame(width: index == step ? 22 : 8, height: 8)
                 }
             }
             .animation(.spring(), value: step)
             Spacer()
-            if !last {
-                Button { onFinish() } label: {
-                    HStack(spacing: 6) {
-                        Image("SkipFront").resizable().scaledToFit().frame(width: 26, height: 26)
-                        Text("Skip").font(.paceBody(15)).fontWeight(.semibold)
-                    }
-                    .padding(.horizontal, 12).frame(minHeight: 44)
-                    .background(PaceColor.white)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(PaceColor.waterMid, lineWidth: 1))
-                    .foregroundStyle(PaceColor.waterDeep)
-                }
+            Button("Skip tour", action: onSkip)
+                .font(.paceBody(14))
+                .fontWeight(.semibold)
+                .foregroundStyle(PaceColor.waterDeep)
+                .frame(minHeight: 44)
                 .accessibilityIdentifier("tour.skip")
-            }
         }
         .padding(.top, 8)
     }
 
     private var card: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 11) {
             ZStack {
-                Circle().fill(LinearGradient.paceHero).frame(width: 64, height: 64)
-                Image(systemName: s.icon).font(.system(size: 28)).foregroundStyle(PaceColor.white)
+                Circle().fill(LinearGradient.paceHero).frame(width: 58, height: 58)
+                Image(systemName: current.icon)
+                    .font(.system(size: 25, weight: .semibold))
+                    .foregroundStyle(PaceColor.white)
             }
-            Text(s.title).font(.paceHeading(26)).fontWeight(.semibold)
-                .foregroundStyle(PaceColor.pine).multilineTextAlignment(.center)
+            Text(current.title)
+                .font(.paceHeading(25))
+                .fontWeight(.semibold)
+                .foregroundStyle(PaceColor.pine)
+                .multilineTextAlignment(.center)
                 .accessibilityIdentifier("tour.title")
-            Text(s.line).font(.paceBody(16)).foregroundStyle(PaceColor.softInk)
-                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            if s.action == "name" {
-                TextField("Your name", text: $name)
-                    .font(.paceBody(18)).foregroundStyle(PaceColor.pine).multilineTextAlignment(.center)
-                    .padding(12).background(PaceColor.porcelain)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityIdentifier("tour.name")
-            } else if let a = s.action {
-                Button { Task { await act() } } label: {
-                    Text(done.contains(step) ? "Done" : a).font(.paceBody(16)).fontWeight(.semibold)
-                        .foregroundStyle(PaceColor.white)
-                        .padding(.horizontal, 22).padding(.vertical, 12)
-                        .background(done.contains(step) ? AnyShapeStyle(PaceColor.waterMid) : AnyShapeStyle(LinearGradient.paceHero))
-                        .clipShape(Capsule())
-                }
-                .accessibilityIdentifier("tour.action")
-            }
+            Text(current.line)
+                .font(.paceBody(15))
+                .foregroundStyle(PaceColor.softInk)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            stepDetails
         }
-        .padding(20).frame(maxWidth: .infinity)
+        .padding(18)
+        .frame(maxWidth: .infinity)
         .background(PaceColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(PaceColor.waterLight, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .stroke(PaceColor.waterLight, lineWidth: 1))
         .id(step)
         .transition(.opacity)
     }
 
-    /// A tiny copy of the bottom bar with the menu being explained lit up.
-    private var miniBar: some View {
-        let items: [(String, String, String)] = [
-            ("today", "sun.max.fill", "Today"), ("goals", "target", "Goals"),
-            ("calendar", "calendar", "Calendar"), ("habits", "flame.fill", "Habits"),
-            ("talk", "bubble.left.fill", "Talk"), ("more", "ellipsis.circle.fill", "More")]
-        return VStack(spacing: 6) {
-            if s.plus {
-                Image(systemName: "plus.circle.fill").font(.system(size: 44)).foregroundStyle(PaceColor.stillWater)
-                    .scaleEffect(bounce ? 1.12 : 0.96)
-                    .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: bounce)
-            }
-            HStack {
-                ForEach(items, id: \.0) { it in
-                    let on = s.tab == it.0
-                    VStack(spacing: 2) {
-                        Image(systemName: it.1).font(.system(size: on ? 22 : 18))
-                        Text(it.2).font(.paceBody(10))
+    @ViewBuilder
+    private var stepDetails: some View {
+        if step == 0 {
+            TextField("Your name", text: $name)
+                .font(.paceBody(18))
+                .foregroundStyle(PaceColor.pine)
+                .multilineTextAlignment(.center)
+                .padding(12)
+                .background(PaceColor.porcelain)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityIdentifier("tour.name")
+        } else if step == 1 {
+            moodChoices
+        } else if step == 2 {
+            calendarChoices
+        } else {
+            closingCards
+        }
+    }
+
+    private var moodChoices: some View {
+        HStack(spacing: 8) {
+            ForEach(TourMood.all) { option in
+                let selected = selectedMood == option.id
+                Button {
+                    selectedMood = option.id
+                    session.saveFeeling(dayKey: PaceState.todayString, key: option.id)
+                } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: option.symbol)
+                            .font(.system(size: 22, weight: .semibold))
+                        Text(option.title)
+                            .font(.paceBody(13))
+                            .fontWeight(.semibold)
                     }
-                    .foregroundStyle(on ? PaceColor.white : PaceColor.softInk)
-                    .frame(maxWidth: .infinity).padding(.vertical, 6)
-                    .background(on ? PaceColor.stillWater : Color.clear)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .scaleEffect(on ? 1.08 : 1)
+                    .foregroundStyle(selected ? PaceColor.white : PaceColor.pine)
+                    .frame(maxWidth: .infinity, minHeight: 72)
+                    .background(selected ? PaceColor.waterDeep : PaceColor.porcelain)
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tour.mood.\(option.id)")
+            }
+        }
+    }
+
+    private var calendarChoices: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                ForEach(TourCalendar.all) { calendar in
+                    Button {
+                        Task { await connectCalendar(calendar.id) }
+                    } label: {
+                        VStack(spacing: 5) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 19, weight: .semibold))
+                            Text(calendar.title)
+                                .font(.paceBody(11))
+                                .fontWeight(.bold)
+                        }
+                        .foregroundStyle(selectedCalendar == calendar.id ? PaceColor.white : PaceColor.pine)
+                        .frame(maxWidth: .infinity, minHeight: 64)
+                        .background(selectedCalendar == calendar.id ? PaceColor.waterDeep : PaceColor.porcelain)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tour.calendar.\(calendar.id)")
                 }
             }
-            .padding(6).background(PaceColor.white)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(PaceColor.waterLight, lineWidth: 1))
-            .animation(.spring(), value: step)
+            if let calendarNote {
+                Text(calendarNote)
+                    .font(.paceBody(12))
+                    .foregroundStyle(PaceColor.softInk)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("tour.calendar.note")
+            }
         }
+        .accessibilityIdentifier("tour.action")
+    }
+
+    private var closingCards: some View {
+        HStack(spacing: 7) {
+            closingCard("One thing", symbol: "sparkle")
+            closingCard("Real time", symbol: "clock")
+            closingCard("Kind days", symbol: "heart")
+        }
+    }
+
+    private func closingCard(_ title: String, symbol: String) -> some View {
+        VStack(spacing: 7) {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(PaceColor.stillWater)
+            Text(title)
+                .font(.paceBody(11))
+                .fontWeight(.bold)
+                .foregroundStyle(PaceColor.pine)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 66)
+        .background(PaceColor.porcelain)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// A small preview of the real tab bar, in the same seven-place order.
+    private var miniBar: some View {
+        HStack(spacing: 0) {
+            miniItem("today", "sun.max.fill", "Today")
+            miniItem("goals", "scope", "Goals")
+            miniItem("calendar", "calendar", "Calendar")
+            Image(systemName: "plus")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(PaceColor.white)
+                .frame(width: 42, height: 42)
+                .background(LinearGradient.paceHero)
+                .clipShape(Circle())
+                .frame(maxWidth: .infinity)
+            miniItem("habits", "leaf", "Habits")
+            miniItem("talk", "mic", "Talk")
+            miniItem("more", "ellipsis", "More")
+        }
+        .padding(5)
+        .background(PaceColor.white)
+        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous)
+            .stroke(PaceColor.waterLight, lineWidth: 1))
         .accessibilityHidden(true)
     }
 
+    private func miniItem(_ id: String, _ symbol: String, _ label: String) -> some View {
+        let selected = current.tab == id
+        return VStack(spacing: 2) {
+            Image(systemName: symbol).font(.system(size: selected ? 19 : 16))
+            Text(label).font(.paceBody(8)).fontWeight(.semibold)
+        }
+        .foregroundStyle(selected ? PaceColor.waterDeep : PaceColor.softInk)
+        .frame(maxWidth: .infinity, minHeight: 42)
+        .background(selected ? PaceColor.waterLight.opacity(0.2) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
     private var buttons: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             if step > 0 {
-                Button("Back") { withAnimation { step -= 1 } }
-                    .font(.paceBody(16)).fontWeight(.semibold)
-                    .foregroundStyle(PaceColor.waterDeep).frame(minHeight: 48).padding(.horizontal, 10)
-                    .accessibilityIdentifier("tour.back")
-            }
-            Button {
-                if s.action == "name" {
-                    let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !n.isEmpty { session.setProfileName(n) }
+                Button("Back") {
+                    withAnimation { step -= 1 }
                 }
-                if last { onFinish() } else { withAnimation { step += 1 } }
-            } label: {
-                Text(last ? "Start" : (step == 0 ? "Show me" : "Next"))
-                    .font(.paceBody(17)).fontWeight(.semibold).foregroundStyle(PaceColor.white)
-                    .frame(maxWidth: .infinity).padding(.vertical, 15)
+                .font(.paceBody(15))
+                .fontWeight(.semibold)
+                .foregroundStyle(PaceColor.waterDeep)
+                .frame(minHeight: 48)
+                .padding(.horizontal, 10)
+                .accessibilityIdentifier("tour.back")
+            }
+            Button(action: advance) {
+                Text(last ? "Show my day" : "Next")
+                    .font(.paceBody(16))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(PaceColor.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 50)
                     .background(LinearGradient.paceHero)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
@@ -199,16 +307,49 @@ struct TourView: View {
         }
     }
 
-    private func act() async {
-        if s.title.hasPrefix("Bring") {
-            await CalendarHub.shared.requestAccess()
-            if let t = session.state?.tasks { await EventKitBridge.shared.sync(tasks: t) }
-        } else {
-            _ = await NotificationScheduler.requestPermission()
-            if let st = session.state { await NotificationScheduler.reschedule(state: st) }
+    private func advance() {
+        if step == 0 {
+            session.setProfileName(name)
+        } else if step == 1 {
+            session.saveFeeling(dayKey: PaceState.todayString, key: selectedMood)
         }
-        done.insert(step)
+        if last {
+            onSkip()
+        } else {
+            withAnimation { step += 1 }
+        }
     }
+
+    @MainActor
+    private func connectCalendar(_ id: String) async {
+        switch id {
+        case "apple":
+            await CalendarHub.shared.requestAccess()
+            if CalendarHub.shared.authorized {
+                selectedCalendar = id
+                calendarNote = "Your phone calendars stay fixed."
+            } else {
+                calendarNote = "You can allow access later in Calendars."
+            }
+        case "google":
+            await GoogleCal.shared.connect()
+            if GoogleCal.shared.connected {
+                selectedCalendar = id
+                calendarNote = "Google events stay fixed."
+            } else {
+                calendarNote = "You can connect Google later in Calendars."
+            }
+        default:
+            selectedCalendar = id
+            calendarNote = "Connect this through Calendars after the tour."
+        }
+    }
+
+    private func onSkip() {
+        if step == 0 { session.setProfileName(name) }
+        onFinish()
+    }
+
 }
 
 /// Settings row to see the tour again.

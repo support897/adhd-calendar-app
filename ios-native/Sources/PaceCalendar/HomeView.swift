@@ -185,7 +185,7 @@ struct MoreView: View {
                 NavigationLink {
                     TalkView()
                 } label: {
-                    Label("Talk", systemImage: "mic")
+                    Label("Talk to Skip", systemImage: "mic")
                         .font(.paceBody(16))
                         .foregroundStyle(PaceColor.pine)
                 }
@@ -222,6 +222,16 @@ struct MoreView: View {
                 .accessibilityIdentifier("more.progress")
                 .listRowBackground(PaceColor.white)
 
+
+                NavigationLink {
+                    HowPaceHelpsView()
+                } label: {
+                    Label("How Pace helps", systemImage: "sparkles")
+                        .font(.paceBody(16))
+                        .foregroundStyle(PaceColor.pine)
+                }
+                .accessibilityIdentifier("more.howPaceHelps")
+                .listRowBackground(PaceColor.white)
 
                 NavigationLink {
                     SettingsView()
@@ -323,6 +333,16 @@ struct MoreView: View {
                         .foregroundStyle(PaceColor.pine)
                 }
                 .accessibilityIdentifier("more.reward")
+                .listRowBackground(PaceColor.white)
+
+                NavigationLink {
+                    HowPaceHelpsView()
+                } label: {
+                    Label("How Pace helps", systemImage: "sparkles")
+                        .font(.paceBody(16))
+                        .foregroundStyle(PaceColor.pine)
+                }
+                .accessibilityIdentifier("more.tools.howPaceHelps")
                 .listRowBackground(PaceColor.white)
 
                     }

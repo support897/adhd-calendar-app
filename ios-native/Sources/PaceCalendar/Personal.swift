@@ -116,10 +116,10 @@ struct KindPicker: View {
                 }
                 Button { withAnimation { making.toggle() } } label: {
                     Label("New", systemImage: making ? "xmark" : "plus").font(.paceBody(14)).fontWeight(.semibold)
-                        .foregroundStyle(PaceColor.stillWater)
+                        .foregroundStyle(PaceColor.waterDeep)
                         .frame(maxWidth: .infinity).frame(minHeight: 40)
                         .background(PaceColor.white).clipShape(Capsule())
-                        .overlay(Capsule().strokeBorder(PaceColor.stillWater, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                        .overlay(Capsule().strokeBorder(PaceColor.waterMid, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                 }
                 .buttonStyle(.plain).accessibilityIdentifier("\(idPrefix).kind.new")
             }
@@ -146,7 +146,7 @@ struct KindPicker: View {
             } label: {
                 Text("Save kind").font(.paceBody(15)).fontWeight(.bold).foregroundStyle(PaceColor.white)
                     .frame(maxWidth: .infinity).frame(minHeight: 44)
-                    .background(PaceColor.stillWater).clipShape(Capsule())
+                    .background(PaceColor.waterDeep).clipShape(Capsule())
             }
             .buttonStyle(.plain).accessibilityIdentifier("\(idPrefix).kind.save")
         }
@@ -157,9 +157,10 @@ struct KindPicker: View {
 
 struct ColourRow: View {
     @Binding var colorHex: String
+    private let calmSwatches = ["#5B6BD5", "#AEB8EC", "#21392E", "#8B99E4", "#35704E", "#8CC5B0"]
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 8)], spacing: 8) {
-            ForEach(WizardLook.colours, id: \.self) { hex in
+            ForEach(calmSwatches, id: \.self) { hex in
                 Button { colorHex = hex } label: {
                     Circle().fill(WizardLook.color(hex)).frame(width: 34, height: 34)
                         .overlay(Circle().stroke(PaceColor.pine, lineWidth: colorHex == hex ? 3 : 0).padding(-3))

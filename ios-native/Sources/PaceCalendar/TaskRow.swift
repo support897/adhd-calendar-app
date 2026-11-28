@@ -22,6 +22,18 @@ struct TaskRow: View {
     var onToggle: (() -> Void)? = nil
     /// When set, a small play button opens the focus room for it.
     var onStart: (() -> Void)? = nil
+    /// Today opens the task sheet from its title.
+    var onSelect: (() -> Void)? = nil
+
+    private var shownTime: String? {
+        guard let minute = instance.plannedStartMinute else { return instance.task.time }
+        return PaceEngine.clock(minute)
+    }
+
+    private var shownDuration: Double {
+        if let planned = instance.plannedDurationMin { return planned }
+        return instance.task.time == nil ? 0 : instance.displayDurationMin
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -46,12 +58,12 @@ struct TaskRow: View {
                 .frame(width: 5)
                 .padding(.vertical, 4)
 
-            if let time = instance.task.time {
+            if let time = shownTime {
                 Text(time)
-                    .font(.paceBody(15))
+                    .font(.paceBody(12))
                     .fontWeight(.semibold)
                     .foregroundStyle(theme.accentOnBackground)
-                    .frame(width: 52, alignment: .leading)
+                    .frame(width: 58, alignment: .leading)
             }
 
             if let name = instance.task.icon, !name.isEmpty {
@@ -61,18 +73,25 @@ struct TaskRow: View {
                     .accessibilityHidden(true)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(instance.displayTitle)
-                    .accessibilityIdentifier(instance.displayTitle)
-                    .font(.paceBody(16))
-                    .foregroundStyle(instance.status == "done" ? theme.secondaryOnBackground : theme.inkOnBackground)
-                    .strikethrough(instance.status == "done")
-                if instance.displayDurationMin >= 1 && instance.task.time != nil {
-                    Text("\(Int(instance.displayDurationMin)) min")
-                        .font(.paceBody(13))
-                        .foregroundStyle(theme.secondaryOnBackground)
+            Button { onSelect?() } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(instance.displayTitle)
+                        .accessibilityIdentifier(instance.displayTitle)
+                        .font(.paceBody(15))
+                        .foregroundStyle(instance.status == "done" ? theme.secondaryOnBackground : theme.inkOnBackground)
+                        .strikethrough(instance.status == "done")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if shownDuration >= 1 {
+                        Text("\(Int(shownDuration)) min")
+                            .font(.paceBody(12))
+                            .foregroundStyle(theme.secondaryOnBackground)
+                    }
                 }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .disabled(onSelect == nil)
+            .accessibilityIdentifier("task.open.\(instance.task.id)")
 
             Spacer(minLength: 0)
 
@@ -110,14 +129,14 @@ struct TaskRow: View {
             .accessibilityLabel("More")
             .accessibilityIdentifier("task.menu.\(instance.task.id)")
 
-            if instance.task.essential {
+            if instance.isFixed || instance.task.essential {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 12))
                     .foregroundStyle(theme.iconOnBackground)
                     .accessibilityHidden(true)
             }
 
-            if instance.status == "done" {
+            if instance.status == "done" && onToggle == nil {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(theme.accentOnBackground)
                     .font(.system(size: 18))

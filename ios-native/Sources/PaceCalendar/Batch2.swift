@@ -119,10 +119,10 @@ enum RealTime {
         }
     }
 
-    /// Typical real/planned ratio (median), 1.0 until there is data.
+    /// Typical real/planned ratio (median), using PaceEngine's learned default until data exists.
     static func ratio() -> Double {
         let r = all().map { $0.real / $0.planned }.sorted()
-        guard !r.isEmpty else { return 1.0 }
+        guard !r.isEmpty else { return PaceEngine.rt }
         return r[r.count / 2]
     }
 

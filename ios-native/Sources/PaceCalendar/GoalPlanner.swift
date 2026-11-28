@@ -1,19 +1,8 @@
 import Foundation
 
-/// THE PACE WAY — the dividing maths, ported from the
-/// shipped goals.js of record (buildPlanCore + planDays +
-/// analyzeWork/buildCountSteps + analyzeList +
-/// parseMilestones/TEMPLATES + replan). A goal's own words
-/// are cut into ONE small step per plan day: weekly chunks,
-/// 15–25 minutes each by default, the last tenth of the days
-/// kept as buffer so a slip never means failure, every 7th
-/// step a short review, and missed days slide on their own
-/// (replan). Steps are tasks in her state, tied by goalId.
-///
-/// NAMED SCOPE: the build-34 revenue/funnel planner
-/// (analyzeRevenue) is not ported in this round — a revenue
-/// goal falls to the money-count path below. Named here and
-/// in the build note, never silent.
+/// THE PACE WAY — goal steps use the mockup v8 templates,
+/// chosen cadence, and PaceEngine.stepCount. Steps stay as
+/// real tasks tied to their goal; missed steps can still slide.
 enum GoalPlanner {
 
     struct Step {
@@ -24,6 +13,8 @@ enum GoalPlanner {
         var chunkFrom: Int?
         var chunkTo: Int?
         var weekStart: String
+        var smallVersion: String? = nil
+        var fullVersion: String? = nil
     }
 
     // MARK: Day helpers (local keys, as everywhere in Pace)
@@ -66,13 +57,13 @@ enum GoalPlanner {
     // MARK: Templates of record (goals.js TEMPLATES + ROTATE)
 
     static let templates: [String: [String]] = [
-        "school": ["Get clear on what is due and when", "Gather your notes, readings and materials", "Learn the first part", "Learn the middle part", "Learn the last part", "Practise and test yourself", "Review the hard parts", "Final check and hand in"],
+        "school": ["Get clear on what is due and when", "Gather notes and materials", "Learn the first part", "Learn the middle part", "Learn the last part", "Practise and test yourself", "Fix the shaky bits"],
         "work": ["Write down what done looks like", "Gather what you need", "Do the first part", "Do the middle part", "Do the last part", "Check it and fix gaps", "Finish and share"],
-        "health": ["Decide what done looks like and why it matters", "Set up what you need", "Start small: the first routine", "Build up gently", "Keep going: the middle stretch", "Check how it is going and adjust", "Reach it and look back"],
-        "money": ["Write down the exact number and date", "Gather your numbers", "Make the first move", "Keep going: the middle stretch", "Check the numbers and adjust", "Finish the last part", "Look back and celebrate"],
+        "health": ["Decide what done looks like and why", "Set up what you need", "Start small: the first routine", "Build up gently", "Keep going: the middle stretch", "Check how it is going", "Finish kindly"],
+        "money": ["Write down the exact number and date", "Gather your numbers", "Make the first move", "Keep going: the middle stretch", "Check the numbers and adjust", "Finish the last part"],
         "home": ["Walk round and list what needs doing", "Gather what you need", "Do the first area", "Do the next area", "Do the last area", "Final tidy and check"],
-        "personal": ["Decide what done looks like", "Set up what you need", "Do the first part", "Keep going: the middle part", "Check how it is going and adjust", "Finish the last part", "Look back and celebrate"],
-        "other": ["Decide what done looks like", "Set up what you need", "Do the first part", "Keep going: the middle part", "Check how it is going and adjust", "Finish the last part", "Look back and celebrate"],
+        "personal": ["Decide what done looks like", "Set up what you need", "Do the first part", "Keep going: the middle part", "Check how it is going", "Finish the last part"],
+        "other": ["Decide what done looks like", "Set up what you need", "Do the first part", "Keep going: the middle part", "Check how it is going", "Finish the last part"],
     ]
 
     static let rotateByCat: [String: [String]] = [
@@ -176,62 +167,29 @@ enum GoalPlanner {
         return String(text[range])
     }
 
-    // MARK: buildPlan (goals.js buildPlanCore + buildCountSteps)
+    // MARK: Goal schedule (mockup v8 + PaceEngine step count)
 
     static func buildPlan(title: String, category: String = "other",
                           start: String, end: String, pace: String = "daily",
                           mins: Int = 20) -> [Step] {
-        let days = planDays(start: start, end: end, pace: pace)
-        guard !days.isEmpty else { return [] }
-        let buffer = days.count >= 10 ? days.count / 10 : 0
-        let work = Array(days.dropLast(buffer))
-
-        if let found = analyzeWork(title) {
-            return buildCountSteps(title: title, work: found, workDays: work, mins: mins)
+        let availableDays = planDays(start: start, end: end, pace: pace)
+        guard !availableDays.isEmpty else { return [] }
+        let span = max(1, diffDays(start, end) + 1)
+        let count = PaceEngine.stepCount(days: span, how: pace)
+        let names = templates[category] ?? templates["personal"]!
+        let duration = max(1, mins)
+        var out: [Step] = []
+        for i in 0..<count {
+            let position = count <= 1 ? 0 : Int((Double(i) * Double(availableDays.count - 1)
+                / Double(count - 1)).rounded())
+            let date = availableDays[min(max(position, 0), availableDays.count - 1)]
+            let title = names[i % names.count]
+            out.append(Step(date: date, title: title, durationMin: duration,
+                            minVersion: "Just open it", chunkFrom: nil, chunkTo: nil,
+                            weekStart: mondayOf(date), smallVersion: "Just open it",
+                            fullVersion: "A big step"))
         }
-
-        // buildPlanCore of record: a list in the title wins;
-        // otherwise the calm category template stands (the
-        // web core reads milestones only from its options,
-        // which the native add-goal does not gather).
-        let milestones = analyzeList(title) ?? parseMilestones(text: "", category: category)
-        guard !milestones.isEmpty else { return [] }
-
-        let clampedMins = max(5, min(90, mins))
-        let perM = max(1, work.count / milestones.count)
-        var plan: [(m: Int, idx: Int, total: Int)] = []
-        var counts: [Int: Int] = [:]
-        for i in 0..<work.count {
-            let m = min(milestones.count - 1, i / perM)
-            counts[m, default: 0] += 1
-            plan.append((m, 0, 0))
-        }
-        var seen: [Int: Int] = [:]
-        for i in plan.indices {
-            seen[plan[i].m, default: 0] += 1
-            plan[i].idx = seen[plan[i].m]!
-            plan[i].total = counts[plan[i].m]!
-        }
-        let rotate = rotateByCat[category] ?? rotateDefault
-        return work.enumerated().map { i, day in
-            let p = plan[i]
-            let m = milestones[p.m]
-            let last = i == work.count - 1
-            let review = !last && (i + 1) % 7 == 0
-            let text: String
-            if last { text = "Finish: " + title + " (final look, then celebrate)" }
-            else if review { text = "Review: look at how far you have come on " + title }
-            else if p.total == 1 { text = m }
-            else if p.idx == 1 { text = "Start: " + m }
-            else if p.idx == p.total { text = "Finish this part: " + m }
-            else { text = rotate[(p.idx - 2) % rotate.count] + m }
-            return Step(date: day,
-                        title: text.count > 120 ? String(text.prefix(117)) + "…" : text,
-                        durationMin: clampedMins,
-                        minVersion: "Just 5 minutes: open it and do the first small bit of this.",
-                        chunkFrom: nil, chunkTo: nil,
-                        weekStart: mondayOf(day))
-        }
+        return out
     }
 
     static func buildCountSteps(title: String, work: Work, workDays: [String], mins: Int) -> [Step] {

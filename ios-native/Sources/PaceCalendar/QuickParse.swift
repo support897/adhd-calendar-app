@@ -19,6 +19,7 @@ enum QuickParse {
         var color: String
         var essential: Bool
         var priority: Int
+        var isFixed: Bool { time != nil || essential }
     }
 
     private static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
