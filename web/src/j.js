@@ -1,0 +1,51 @@
+// ===== v7: real reminders, auto-move, learning, welcome back, weekly, sound =====
+(function(){const st=document.createElement('style');st.textContent=`
+.push{position:absolute;top:44px;left:8px;right:8px;z-index:99;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-radius:24px;padding:12px;box-shadow:0 12px 34px #21392e33;animation:pin .35s ease-out}
+@keyframes pin{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+.push .pi{width:36px;height:36px;border-radius:12px;background:#5b6bd5;color:#fff;display:grid;place-items:center;flex:none}.push .pi svg{width:20px;height:20px}
+.push .pt{display:flex;justify-content:space-between;font:700 13px var(--fu);color:#21392e}.push .pt span{font-weight:600;color:#54685c;font-size:11px}
+.push .pb{font:600 13px var(--fu);color:#21392e;margin-top:2px}
+.pbtn{border:0;border-radius:14px;padding:9px 12px;font:800 12px var(--fu);background:#e7ebf5;color:#21392e;flex:1}.pbtn.main{background:#5b6bd5;color:#fff}
+.wk{display:flex;justify-content:space-between;margin-top:10px}.wk div{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px var(--fu);color:#54685c}
+.wk i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e7ebf5;color:#fff}.wk i.on{background:#8cc5b0}.wk i.tdy{box-shadow:0 0 0 3px #5b6bd5}.wk svg{width:18px;height:18px}
+`;document.head.appendChild(st)})();
+// real-time learning
+estOf=function(it){const cur=bo(it)[S.mood];return{lab:cur[0],g:cur[1],e:Math.max(1,Math.round(cur[1]*(S.rt||it.k)))}};
+function learn(f,b){const r=S.rt||1.4;S.rt=+Math.min(2.2,Math.max(1,r*(f===1?1:f<1?.94:1.08))).toFixed(2);save();b.parentNode.innerHTML=`<div class="chip" style="background:var(--apr);margin:0 auto">Pace now plans ×${S.rt}</div>`}
+(function(){const c=celebrate;celebrate=function(){c();const sh=[...document.querySelectorAll('.sheet')].pop();if(!sh)return;const d=document.createElement('div');d.innerHTML=`<div style="text-align:center;font:800 14px var(--fu);margin-top:12px">How long did it feel?</div><div class="row mt1" style="gap:8px;justify-content:center">${[['Quicker',.8,'smile'],['Right',1,'check'],['Longer',1.3,'clock']].map(x=>`<button class="chip t" style="flex:1;justify-content:center;min-height:44px" onclick="learn(${x[1]},this)">${ic(x[2])}${x[0]}</button>`).join('')}</div>`;sh.appendChild(d)};
+ const t0=tick;tick=function(id,f){const was=S.done[id];t0(id,f);if(!was&&S.done[id])chime()}})();
+// sound + haptics
+let AC;function chime(){if(S.notif.sound===0)return;try{navigator.vibrate&&navigator.vibrate(18);AC=AC||new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,AC.currentTime+i*.12);g.gain.exponentialRampToValueAtTime(.12,AC.currentTime+i*.12+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+i*.12+.4);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+i*.12);o.stop(AC.currentTime+i*.12+.45)})}catch(e){}}
+// push banner
+let FIRED={};
+function push(id,icn,title,body,acts,auto){if(FIRED[id])return;FIRED[id]=1;document.querySelectorAll('.push').forEach(e=>e.remove());const e=document.createElement('div');e.className='push';e.innerHTML=`<div class="row" style="gap:10px;align-items:flex-start"><span class="pi">${ic(icn)}</span><div style="flex:1;min-width:0"><div class="pt"><b>Pace · ${title}</b><span>now</span></div><div class="pb">${body}</div><div class="row" style="gap:6px;margin-top:8px">${acts.map((a,i)=>`<button class="pbtn ${i?'':'main'}">${a[0]}</button>`).join('')}</div></div></div>`;$('#phone').appendChild(e);const bs=e.querySelectorAll('.pbtn');let used=0;acts.forEach((a,i)=>bs[i].onclick=()=>{used=1;e.remove();a[1]()});chime();setTimeout(()=>{if(!used&&auto)auto();e.remove()},auto?14000:12000)}
+function snz(id){setTimeout(()=>{delete FIRED[id]},15000);toast('Snoozed 10 min (demo: 15 sec)')}
+function startNow(id){closeSheets();startFocus(id)}
+// move leftovers to tomorrow automatically
+function nextDay(){const left=S.tasks.filter(t=>!t.fixed&&!t.parked&&!S.done[t.id]).sort((a,b)=>a.tier-b.tier);S.tasks=S.tasks.filter(t=>t.fixed||!S.done[t.id]);left.forEach(t=>{t.rolled=1;t.after=0});S.done={};S.doing={};S.clock=480;FIRED={};S.dayN=(S.dayN||0)+1;save();go('today');render();welcomeBack(left)}
+function welcomeBack(left){closeSheets();const f=left[0];sheet(`${skip('wave',120)}<h2 style="text-align:center;margin-top:4px">Welcome back</h2>${left.length?`<div class="row mt1" style="gap:8px;justify-content:center;flex-wrap:wrap">${left.slice(0,5).map(t=>`<span class="chip t">${ic(t.ic||'flag','s')}${t.t}</span>`).join('')}</div><div style="text-align:center;margin-top:10px"><span class="chip" style="background:var(--apr)">${left.length} moved for you</span> <span class="chip t">${ic('shield','s')} Streak safe</span></div><div class="card mt2" style="text-align:center"><div style="font:700 12px var(--fu);color:var(--ink3)">Start tiny</div><b style="font:800 17px var(--fd)">${f.t}</b><div class="sub" style="margin:2px 0">${f.small||'Just open it'} · ${f.s||5} min</div></div><button class="btn mt2" style="width:100%" onclick="startNow('${f.id}')">${ic('play')} Start small</button>`:`<div style="text-align:center;margin:12px"><span class="chip" style="background:var(--apr)">Nothing left over</span></div><button class="btn mt2" style="width:100%" onclick="closeSheets()">New day</button>`}<button class="btn soft mt1" style="width:100%" onclick="closeSheets()">Not now</button>`)}
+// reminder engine (checks every 3s, uses mockup clock)
+let T0=Date.now();
+setInterval(()=>{if(S.scr==='door'||S.scr==='tour')return;try{const p=plan(),now=p.now;
+ if(S.notif.nudge){const t=p.items.find(t=>!t.fixed&&!S.done[t.id]&&!S.doing[t.id]&&t.start-now<=5&&t.start-now>=-3);if(t)push('n'+t.id,'play','Starts in '+Math.max(0,t.start-now)+' min',t.t+' · '+t.mins+' min',[['Start',()=>startFocus(t.id)],['Snooze 10',()=>snz('n'+t.id)]])}
+ if(S.notif.leave!==0){const f=p.items.filter(t=>t.fixed&&!S.done[t.id]&&t.start>now&&t.t!=='Meds + breakfast')[0];if(f&&f.start-now<=(S.travel||20)+(S.lbuf||10))push('l'+f.id,'walk','Leave by now',f.t+' at '+fmtp(f.start)+' · '+(S.travel||20)+' min travel',[['On my way',()=>toast('Safe trip')],['Snooze 5',()=>snz('l'+f.id)]])}
+ if(now>=480&&now<700){push('m'+(S.dayN||0),'sun','Good morning','How do you feel?',[['Bad',()=>{S.mood='bad';save();render()}],['Ok',()=>{S.mood='ok';save();render()}],['Great',()=>{S.mood='great';save();render()}]])}
+ if(S.notif.buddy&&Date.now()-T0>30000)push('b1','users','Sam ticked a step','Share goal: Sam did step 2. Your turn?',[['Open goals',()=>go('goals')],['Cheer back',()=>toast('Cheer sent to Sam')]]);
+ if(S.notif.auto!==0&&now>=1170){const left=S.tasks.filter(t=>!t.fixed&&!t.parked&&!S.done[t.id]);if(left.length)push('w'+(S.dayN||0),'moon','Wrap up',left.length+' not done. Pace moves them to tomorrow.',[['Move now',nextDay],['Keep today',()=>{}]],nextDay)}
+ const h=S.habits.find(h=>h.cue&&!(h.w&&h.w[3]));if(S.notif.nudge&&now>=540&&now<720&&h)push('h'+(S.dayN||0)+h.n,'heart','Habit: '+h.n,h.cue+'. Smallest version counts.',[['Open habits',()=>go('habits')],['Later',()=>snz('h'+(S.dayN||0)+h.n)]])
+}catch(e){}},3000);
+// demo buttons in the left rail
+function testRem(k){FIRED={};const p=plan();const t=p.items.find(t=>!t.fixed&&!S.done[t.id])||{id:'x',t:'Pay electricity bill',mins:5};
+ if(k==='start')push('t'+Date.now(),'play','Starts in 5 min',t.t+' · '+t.mins+' min',[['Start',()=>startFocus(t.id)],['Snooze 10',()=>toast('Snoozed 10 min')]]);
+ if(k==='leave')push('t'+Date.now(),'walk','Leave by now','Team call at 3:00pm · '+(S.travel||20)+' min travel',[['On my way',()=>toast('Safe trip')],['Snooze 5',()=>toast('Snoozed')]]);
+ if(k==='habit')push('t'+Date.now(),'heart','Habit: Walk','After coffee. Smallest version counts.',[['Open habits',()=>go('habits')],['Later',()=>toast('Later')]]);
+ if(k==='mood')push('t'+Date.now(),'sun','Good morning','How do you feel?',[['Bad',()=>{S.mood='bad';save();render()}],['Ok',()=>{S.mood='ok';save();render()}],['Great',()=>{S.mood='great';save();render()}]]);
+ if(k==='buddy')push('t'+Date.now(),'users','Sam ticked a step','Your turn?',[['Open goals',()=>go('goals')],['Cheer back',()=>toast('Cheer sent to Sam')]]);
+ if(k==='night')nextDay()}
+(function(){const r=document.querySelector('.rail');if(!r)return;const d=document.createElement('div');d.className='why';d.innerHTML='<strong>Try a reminder</strong><div class="clk" style="margin-top:6px">'+[['start','Start'],['leave','Leave by'],['habit','Habit'],['mood','Morning'],['buddy','Friend'],['night','Next day']].map(x=>`<button onclick="testRem('${x[0]}')">${x[1]}</button>`).join('')+'</div>';r.appendChild(d)})();
+// weekly picture
+(function(){const pr=SC.progress;SC.progress=function(){const h=pr(),k=h.indexOf('<div class="row mt2"><h3>Goals');if(k<0)return h;const D=['M','T','W','T','F','S','S'],td=3;const on=D.map((_,i)=>i<td?S.habits.some(x=>x.w&&x.w[i]):(i===td&&(Object.keys(S.done).length>0||S.habits.some(x=>x.w&&x.w[i]))));const n=on.filter(Boolean).length;
+ return h.slice(0,k)+`<div class="card mt2"><div class="row"><b style="font:800 18px var(--fd);flex:1">You showed up</b><b style="font:800 26px var(--fd);color:var(--accent2)">${n}<span style="font-size:15px;color:var(--ink3)">/7</span></b></div><div class="wk">${D.map((d,i)=>`<div><i class="${on[i]?'on':''} ${i===td?"tdy":""}">${on[i]?ic('check'):''}</i>${d}</div>`).join('')}</div></div>`+h.slice(k)}})();
+// extra settings
+(function(){const ss=SC.settings;SC.settings=function(){const h=ss(),k=h.lastIndexOf('</div></div>');const tg=(key,lab,ico,def)=>{const on=S.notif[key]===undefined?def:S.notif[key]!==0&&!!S.notif[key]||S.notif[key]===undefined;return `<div class="row mt1"><span style="color:var(--accent2)">${ic(ico)}</span><b style="flex:1;margin-left:10px;font-size:14px">${lab}</b><button class="tog ${S.notif[key]===0?'':'on'}" onclick="S.notif.${key}=S.notif.${key}===0?1:0;save();render()"></button></div>`};
+ return h.slice(0,k)+`<div class="card mt2"><b>More reminders</b>${tg('leave','Leave-by alerts','walk')}${tg('auto','Move leftovers at night','moon')}${tg('sound','Sound + buzz on tick','star')}</div>`+h.slice(k)}})();
