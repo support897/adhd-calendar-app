@@ -435,10 +435,11 @@ struct SettingsView: View {
 
     private func settingsGroup<Content: View>(_ title: String,
                                                @ViewBuilder content: () -> Content) -> some View {
-        PaceCard {
+        let built = content()
+        return PaceCard {
             VStack(alignment: .leading, spacing: 6) {
                 sectionHeading(title)
-                content()
+                built
             }
         }
     }
