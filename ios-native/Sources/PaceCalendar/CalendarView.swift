@@ -268,7 +268,7 @@ struct CalendarView: View {
             guard let start = minuteOfDay(instance) else { return false }
             return start >= 7 * 60 && start < 22 * 60
         }
-        let anytime = list.filter { !scheduled.contains(where: { $0.id == instance.id }) }
+        let anytime = list.filter { item in !scheduled.contains(where: { $0.id == item.id }) }
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(dayTitle(key))

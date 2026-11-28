@@ -1,5 +1,6 @@
 import SwiftUI
 import EventKit
+import FirebaseFirestore
 
 // MARK: - Archive, delete and move: the writes
 
