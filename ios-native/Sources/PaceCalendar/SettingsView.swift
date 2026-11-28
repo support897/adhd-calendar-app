@@ -48,7 +48,6 @@ struct SettingsView: View {
                 lookCard
                 helperCard
                 reminderCard
-                planCard
                 accountCard
 
                 NotificationCheckCard()
