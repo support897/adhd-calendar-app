@@ -1,0 +1,149 @@
+const assert = require('node:assert/strict');
+const PaceData = require('../src/pace-sync.js');
+
+const today = '2026-11-25'; // Wednesday
+const original = {
+  schemaVersion: 17,
+  futureRoot: { keep: true, nested: ['untouched', 4] },
+  profileName: 'Rae',
+  settings: {
+    profileName: 'Rae',
+    checkinTime: '08:15',
+    wakeTime: '07:00',
+    windTime: '22:00',
+    paceRT: 1.65,
+    appearance: { theme: 'dark', photo: 'keep-this', futureLook: 9 },
+    notif: { checkin: false, start: true, setup: 7, digest: true, digestTimes: ['12:30'], done: false, doneTime: '20:00', futureBell: 'soft' },
+    futureSetting: { mode: 'kind' },
+  },
+  tasks: [
+    { id: 'plain', title: 'Read notes', date: today, time: '09:30', durationMin: 40, status: 'todo', category: 'school', goalId: null, steps: ['Open notebook'], skipDates: [], doneDates: [], repeat: null, icon: 'book', color: '#5b6bd5', essential: false, priority: 2, minVersion: 'One line', fullVersion: 'Full chapter', ownerOnly: { untouched: 1 } },
+    { id: 'daily', title: 'Take medicine', date: '2026-11-23', time: '08:00', durationMin: 10, status: 'todo', repeat: 'every day', category: 'health', icon: 'pill', skipDates: [], doneDates: [today], doneOn: null, futureTaskKey: 'daily-keep' },
+    { id: 'skipped', title: 'Skip occurrence', date: '2026-11-23', time: null, durationMin: 5, status: 'todo', repeat: 'every day', skipDates: [today], doneDates: [] },
+    { id: 'weekdays', title: 'Stretch', date: '2026-11-23', time: null, durationMin: 8, status: 'todo', repeat: 'days:1,3', skipDates: [], doneDates: [] },
+    { id: 'old-repeat', title: 'Old one-off', date: '2026-11-20', time: null, durationMin: 20, status: 'todo', repeat: null, skipDates: [], doneDates: [] },
+    { id: 'step-old', title: 'Gather notes', date: today, time: null, durationMin: 20, status: 'todo', category: 'school', goalId: 'goal-old', steps: ['Gather notes'], minVersion: 'Find one page', skipDates: [], doneDates: [], weekStart: '2026-11-23', stepExtra: 'preserve' },
+  ],
+  goals: [{ id: 'goal-old', title: 'Finish my class project', start: '2026-11-23', end: '2026-12-20', pace: 'weekdays', category: 'school', sharedGoalId: 'shared-1', icon: 'book', goalExtra: { stay: true } }],
+  habits: [
+    { id: 'habit-old', name: 'Drink water', icon: 'drop', days: { '2026-11-23': true, '2026-11-25': false }, plan: 'Drink a glass', tiny: 'One sip', color: '#8cc5b0', cat: 'health', freq: 'daily', wdays: [], perDay: 1, times: [], remind: true, habitExtra: 'keep' },
+  ],
+  todos: [{ id: 'todo-old', text: 'Call the bank', done: false, calTaskId: null, todoExtra: 3 }],
+  feelings: { [today]: 'full', '2026-11-24': 'steady' },
+  dayOrder: { [today]: ['plain'] },
+  welcomed: true,
+  futureCollection: [{ opaque: 'do not touch' }],
+};
+
+const clone = value => JSON.parse(JSON.stringify(value));
+const root = clone(original);
+const before = PaceData.toS(root, today);
+
+assert.equal(before.name, 'Rae');
+assert.equal(before.theme, 'dark');
+assert.equal(before.rt, 1.65);
+assert.equal(before.mood, 'great');
+assert.equal(before.moodSet, true);
+assert.deepEqual(before.habits[0].w, [1, 0, 0, 0, 0, 0, 0]);
+assert.deepEqual(before._todayKey, today);
+assert.ok(before.tasks.some(task => task.id === 'daily'));
+assert.ok(before.done.daily, 'repeat doneDates marks today done');
+assert.ok(before.tasks.some(task => task.id === 'weekdays'), 'days:1,3 includes Wednesday');
+assert.ok(!before.tasks.some(task => task.id === 'skipped'), 'skipDates hides that occurrence');
+assert.ok(!before.tasks.some(task => task.id === 'old-repeat'), 'one-off task outside today is hidden');
+assert.equal(before.goals[0].steps[0].id, 'step-old');
+
+// No edits means unknown root, settings, task, goal, habit, and todo keys survive.
+PaceData.applyBack(root, clone(before), clone(before));
+assert.deepEqual(root.futureRoot, original.futureRoot);
+assert.deepEqual(root.settings.futureSetting, original.settings.futureSetting);
+assert.deepEqual(root.settings.appearance, original.settings.appearance);
+assert.equal(root.settings.notif.futureBell, 'soft');
+assert.equal(root.tasks.find(task => task.id === 'plain').ownerOnly.untouched, 1);
+assert.equal(root.goals[0].goalExtra.stay, true);
+assert.equal(root.habits[0].habitExtra, 'keep');
+assert.equal(root.todos[0].todoExtra, 3);
+const emptyRoot = { futureOnly: 'preserve' };
+const emptyState = PaceData.toS(emptyRoot, today);
+PaceData.applyBack(emptyRoot, emptyState, clone(emptyState));
+assert.deepEqual(emptyRoot, { futureOnly: 'preserve' }, 'unchanged roots gain no empty arrays');
+
+const changed = clone(before);
+changed.done.plain = { s: 570, d: 40 };
+changed.done.daily = { s: 480, d: 10 };
+changed.habits[0].w[2] = 1;
+changed.todo[0].d = 1;
+changed.tasks.push({ id: 'new-task', t: 'Water the plants', ic: 'drop', at: 600, m: 15, tier: 1, c: '#8cc5b0', small: 'Fill the jug', fixed: 1 });
+changed.goals.push({
+  id: 'goal-new', n: 'Learn the guitar', short: 'Learn guitar', kind: 'personal',
+  pace: 'weekdays', p: 0, c: '#6b5bb0', ic: 'music', due: 'in 2 weeks',
+  steps: [
+    { id: 'mock-step-a', t: 'Tune the guitar', m: 15, mv: 'Find the tuner', done: 0 },
+    { id: 'mock-step-b', t: 'Learn one chord', m: 20, mv: 'Hold the guitar', done: 0 },
+  ],
+});
+changed.habits.push({ n: 'Walk outside', ic: 'walk', c: '#35704e', w: [0, 0, 1, 0, 0, 0, 0], freq: 'daily', kind: 'health', cue: 'After lunch', steps: { bad: ['Step out'], ok: ['Walk for ten'], great: ['Walk for thirty'] } });
+changed.todo.push({ t: 'Book a checkup', m: 10, d: 0 });
+changed.name = 'Rae N.';
+changed.theme = 'white';
+changed.rt = 1.8;
+changed.mood = 'bad';
+changed.moodSet = true;
+changed.notif.nudge = 1;
+
+PaceData.applyBack(root, changed, clone(before));
+const plain = root.tasks.find(task => task.id === 'plain');
+assert.equal(plain.status, 'done');
+assert.equal(plain.doneOn, today);
+assert.equal(plain.ownerOnly.untouched, 1);
+const daily = root.tasks.find(task => task.id === 'daily');
+assert.ok(daily.doneDates.includes(today), 'repeat tick adds today to doneDates');
+assert.equal(daily.futureTaskKey, 'daily-keep');
+const newTask = root.tasks.find(task => task.id === 'new-task');
+assert.deepEqual({ id: newTask.id, date: newTask.date, time: newTask.time, durationMin: newTask.durationMin, status: newTask.status }, {
+  id: 'new-task', date: today, time: '10:00', durationMin: 15, status: 'todo',
+});
+const newGoal = root.goals.find(goal => goal.id === 'goal-new');
+assert.equal(newGoal.title, 'Learn the guitar');
+assert.equal(newGoal.category, 'personal');
+const newGoalSteps = root.tasks.filter(task => task.goalId === 'goal-new');
+assert.equal(newGoalSteps.length, 2);
+assert.ok(newGoalSteps.every(task => task.date >= today && task.status === 'todo'));
+assert.ok(newGoalSteps.every(task => ![0, 6].includes(new Date(task.date + 'T12:00:00').getDay())), 'weekdays pace avoids weekends');
+assert.ok(newGoalSteps.every(task => task.id.startsWith('goal-new-step-')));
+const habitOld = root.habits.find(habit => habit.id === 'habit-old');
+assert.equal(habitOld.days[today], true, 'habit tick writes days[dayKey]');
+assert.equal(habitOld.habitExtra, 'keep');
+const habitNew = root.habits.find(habit => habit.name === 'Walk outside');
+assert.ok(habitNew.id);
+assert.equal(habitNew.days['2026-11-25'], true);
+assert.equal(habitNew.name, 'Walk outside');
+assert.equal(root.todos.find(todo => todo.id === 'todo-old').done, true);
+const addedTodo = root.todos.find(todo => todo.text === 'Book a checkup');
+assert.ok(addedTodo && addedTodo.id && addedTodo.done === false);
+assert.equal(root.settings.profileName, 'Rae N.');
+assert.equal(root.settings.appearance.theme, 'white');
+assert.equal(root.settings.paceRT, 1.8);
+assert.equal(root.settings.notif.checkin, true);
+assert.equal(root.settings.notif.futureBell, 'soft');
+assert.equal(root.feelings[today], 'low');
+assert.deepEqual(root.futureRoot, original.futureRoot);
+assert.deepEqual(root.futureCollection, original.futureCollection);
+
+const deleteRoot = clone(original);
+const deleteBefore = PaceData.toS(deleteRoot, today);
+const deleteAfter = clone(deleteBefore);
+deleteAfter.tasks = deleteAfter.tasks.filter(task => task.id !== 'plain' && task.id !== 'daily');
+PaceData.applyBack(deleteRoot, deleteAfter, clone(deleteBefore));
+assert.ok(!deleteRoot.tasks.some(task => task.id === 'plain'), 'deleting a one-off removes its native task');
+assert.ok(deleteRoot.tasks.find(task => task.id === 'daily').skipDates.includes(today), 'deleting a repeat skips only today');
+assert.ok(!deleteRoot.tasks.find(task => task.id === 'daily').doneDates.includes(today));
+
+const parkRoot = clone(original);
+const parkBefore = PaceData.toS(parkRoot, today);
+const parkAfter = clone(parkBefore);
+parkAfter.tasks.find(task => task.id === 'plain').parked = 1;
+PaceData.applyBack(parkRoot, parkAfter, clone(parkBefore));
+assert.equal(parkRoot.tasks.find(task => task.id === 'plain').status, 'parked');
+
+console.log('sync round-trip tests passed');

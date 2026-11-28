@@ -19,13 +19,13 @@ const DEF=()=>({scr:'door',mood:'ok',moodSet:false,name:'Ilse',theme:'',clock:'l
  habits:[{n:'Drink water',ic:'drop',c:'#8cc5b0',w:[0,0,0,0,1,1,1],k:1.2,steps:{bad:['One sip now',1],ok:['A glass with breakfast',3],great:['Fill the bottle for the day',8]}},{n:'Read before bed',ic:'book',c:'#35704e',w:[0,0,0,0,0,1,0],k:1.4,steps:{bad:['One page',3],ok:['Ten pages',15],great:['A whole chapter',40]}},{n:'Morning stretch',ic:'sun',c:'#5b6bd5',w:[0,0,0,0,0,0,0],k:1.3,steps:{bad:['Reach up once',1],ok:['5 min stretch',6],great:['Full 20 min routine',25]}}],
  goals:[{id:'thesis',n:'Finish thesis draft',p:62,c:'#5b6bd5',ic:'book',due:'Fri 18 Dec',k:1.5,steps:{bad:['Open the file, write 3 lines',5],ok:['Write one page',30],great:['Draft a whole section',90]}},{id:'move',n:'Move 3 times a week',p:66,c:'#35704e',ic:'walk',due:'Every week',k:1.3,steps:{bad:['Walk to the letterbox',5],ok:['A 20 min walk',20],great:['Full gym session',50]}},{id:'money',n:'Sort the finances',p:25,c:'#8cc5b0',ic:'dollar',due:'Sun 6 Dec',k:1.4,steps:{bad:['Open the banking app',3],ok:['Pay 2 bills',15],great:['Do the whole budget',60]}}],
  notif:{nudge:1,round:1,loud:0,buddy:1,buffers:1,starter:1,celebrate:1},imported:false,plan:'free',tomorrow:'Open the thesis file',xp:140,shield:1});
-let S=DEF();try{const z=JSON.parse(localStorage.getItem(KEY));if(z&&z.v2)S=Object.assign(DEF(),z)}catch(e){}
-S.v2=1;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let S=DEF();
+S.v2=1;const save=()=>{if(window.PaceData)window.PaceData.save(S)};
 const LV={bad:'Bad',ok:'Ok',great:'Great'},CAP={bad:150,ok:260,great:380};
 const fmt=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')};
 const fmtp=m=>fmt(m)+(Math.floor(m/60)%24>=12?'pm':'am');
 const dur=m=>m>=60?(Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')):m+' min';
-const nowMin=()=>{if(S.clock!=='live')return +S.clock;const d=new Date(),m=d.getHours()*60+d.getMinutes();return(m<420||m>1290)?510:m};
+const nowMin=()=>{if(S.clock!=='live')return +S.clock;const d=new Date(),m=d.getHours()*60+d.getMinutes();return m};
 const mins=t=>S.mood==='bad'?t.s:(S.mood==='great'&&t.g?t.g:t.m);
 const faceP={bad:'<circle cx="12" cy="12" r="10"/><path d="M8 16s1.5-2 4-2 4 2 4 2M9 9h.01M15 9h.01"/>',ok:'<circle cx="12" cy="12" r="10"/><path d="M8 15h8M9 9h.01M15 9h.01"/>',great:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 3 4 3 4-3 4-3M9 9h.01M15 9h.01"/>'};
 const face=(k,s=34)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${faceP[k]}</svg>`;

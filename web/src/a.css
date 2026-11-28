@@ -1,5 +1,5 @@
-@font-face{font-family:"Bricolage Grotesque";src:url(FONT1);font-weight:200 800}
-@font-face{font-family:"Manrope";src:url(FONT2);font-weight:200 800}
+@font-face{font-family:"Bricolage Grotesque";src:url(FONT1);font-weight:200 800;font-display:swap}
+@font-face{font-family:"Manrope";src:url(FONT2);font-weight:200 800;font-display:swap}
 :root{--ink:#21392e;--ink3:#54685c;--bg:#f3f5fa;--bg2:#e7ebf5;--card:#fff;--hair:#d9deee;--accent:#5b6bd5;--accent2:#4858c4;--apr:#8cc5b0;--water:#aeb8ec;--steady:#8b99e4;--green:#35704e;--cream:#faf4e4;--hero:linear-gradient(145deg,#5b6bd5,#8b99e4);--fd:"Bricolage Grotesque","Manrope",sans-serif;--fu:"Manrope",-apple-system,sans-serif;--sh:0 10px 30px #5b6bd51f}
 [data-theme=dark]{--ink:#edf1ec;--ink3:#93a69b;--bg:#141f1b;--bg2:#1d2b25;--card:#1d2b25;--hair:#2e4238;--accent:#8b99e4;--accent2:#aeb8ec;--hero:linear-gradient(145deg,#3d4f9e,#5b6bd5);--sh:0 10px 30px #0006;--cream:#26352e}
 [data-theme=blush]{--bg:#fff8fa;--bg2:#fdeef3;--hair:#f3d9e2;--accent:#d9578b;--accent2:#b8406f;--water:#f2b6cd;--steady:#e48aae;--hero:linear-gradient(145deg,#d9578b,#ee8fb0)}
