@@ -141,7 +141,7 @@ struct HomeView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("tab.add")
-                barItem("habits", "Habits", "leaf")
+                barItem("habits", "Habits", "heart")
                 barItem("talk", "Talk", "mic")
                 barItem("more", "More", "ellipsis")
             }

@@ -1,2 +1,2 @@
-Phase9ShotsUITests/testStoreShots
+MockupShotsUITests/testMockupScreens
 iPhone 17 Pro Max
