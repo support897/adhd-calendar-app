@@ -1,3 +1,2 @@
-Phase8UITests/testDeleteAccountSheetAndPrivacyRow,Phase8UITests/testBugAndFeedbackIcons,Phase9ShotsUITests/testStoreShots
+Phase9ShotsUITests/testStoreShots
 iPhone 17 Pro Max
-# p11-1
