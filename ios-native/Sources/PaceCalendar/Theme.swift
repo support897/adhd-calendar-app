@@ -7,7 +7,11 @@ enum PaceColor {
     static let porcelain = Color(hex: 0xF3F5FA)
     static let stillWater = Color(hex: 0x5B6BD5)
     static let waterLight = Color(hex: 0xAEB8EC)
-    static let apricot = Color(hex: 0xF0A868)
+    /// Mockup v8 calm palette: NO orange. Soft sage replaces Soft Apricot (fills only).
+    static let apricot = Color(hex: 0x8CC5B0)
+    static let sage = Color(hex: 0x8CC5B0)
+    static let steady = Color(hex: 0x8B99E4)
+    static let green = Color(hex: 0x35704E)
     static let pine = Color(hex: 0x21392E)
     static let white = Color.white
     /// The guide's own deeper water (--water-deep in
