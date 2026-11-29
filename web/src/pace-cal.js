@@ -177,6 +177,7 @@ function paceVisibleTasksForDay(key) {
 }
 function calTasksOn(dateKey) { return paceRawTasksForDay(calDateKey(dateKey)); }
 function ticker() {
+  return '';
   const base = calWeekStartKey(S.sel), days = Array.from({ length: 7 }, (_, index) => calKeyOffset(index, base));
   return `<div class="row" style="justify-content:space-between;padding:6px 0 4px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin-top:10px">${days.map(key => {
     const date = calDateFromKey(key), today = key === calTodayKey(), dots = paceVisibleDots(key);

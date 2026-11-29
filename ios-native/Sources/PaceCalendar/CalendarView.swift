@@ -107,7 +107,6 @@ struct CalendarView: View {
                 }
 
                 if mode != .year && mode != .allYears && mode != .list {
-                    weekStrip.padding(.horizontal, 20).padding(.top, 8)
                     if selectedKey == PaceState.todayString {
                         feelingRow.padding(.horizontal, 20).padding(.top, 8)
                     }
