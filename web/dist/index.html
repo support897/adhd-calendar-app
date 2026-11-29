@@ -1657,6 +1657,7 @@ root.CalmLogic = api;
   var WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var COLORS = ["#5b6bd5", "#8cc5b0", "#35704e", "#6b5bb0", "#8b99e4", "#21392e"];
+  var CATEGORY_COLORS = { health: "#E86F6F", family: "#F2A04B", work: "#5B6BD5", home: "#35704E", money: "#C9920E", errands: "#20A39E", rest: "#8E7CC3", other: "#7A8699", general: "#7A8699" };
   var SEEN_KEY = "pace-sync-seen-v1";
 
   function clone(x) {
@@ -1665,6 +1666,7 @@ root.CalmLogic = api;
   }
   function obj(x) { return x && typeof x === "object" && !Array.isArray(x) ? x : {}; }
   function arr(x) { return Array.isArray(x) ? x : []; }
+  function categoryColor(category) { return CATEGORY_COLORS[String(category || "").toLowerCase()] || null; }
   function equal(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function localKey(date) {
     var d = date || new Date();
@@ -1780,12 +1782,12 @@ root.CalmLogic = api;
       id: String(task.id), t: task.title || "", ic: task.icon || "flag",
       at: minutes(task.time), m: Number(task.durationMin) || 25,
       s: Number(task.durationMin) ? Math.max(2, Math.round(Number(task.durationMin) / 4)) : 5,
-      g: 0, tier: Number(task.priority) || 1, c: task.color || COLORS[0],
+      g: 0, tier: Number(task.priority) || 1, c: task.color || categoryColor(task.category) || COLORS[0],
       small: task.minVersion || "Just start it", goal: task.goalId || undefined,
       fixed: task.time ? 1 : 0, parked: task.status === "parked" ? 1 : 0,
       category: task.category || null, essential: !!task.essential,
       repeat: task.repeat || null, remind: Array.isArray(task.remind) ? clone(task.remind) : [], instanceDate: key,
-      _nativeDate: task.date, _nativeRepeat: task.repeat || null,
+      date: task.date, _nativeDate: task.date, _nativeRepeat: task.repeat || null,
       _native: true,
     };
     if (task.fullVersion) t.full = task.fullVersion;
@@ -1804,6 +1806,55 @@ root.CalmLogic = api;
     };
   }
 
+  function calendarRange(selected) {
+    var date = keyDate(selected) || keyDate(localKey());
+    var year = date.getFullYear() - 1;
+    return { start: year + "-01-01", end: (year + 2) + "-12-31" };
+  }
+  function dayOrderFor(root, key) {
+    var list = arr(obj(root.dayOrder)[key]), rank = new Map();
+    list.forEach(function (id, index) { rank.set(String(id), index); });
+    return rank;
+  }
+  function calendarData(root, selected) {
+    var range = calendarRange(selected), cal = {}, calDots = {}, key = range.start;
+    while (key <= range.end) { cal[key] = []; calDots[key] = []; key = addDays(key, 1); }
+    arr(root.tasks).forEach(function (task) {
+      if (!task || task.id == null || task.title == null || task.archived) return;
+      var day = range.start;
+      while (day <= range.end) {
+        if (matchesRepeat(task, day) && arr(task.skipDates).indexOf(day) < 0) {
+          var category = task.category || null, color = task.color || categoryColor(category) || COLORS[0];
+          cal[day].push({
+            id: String(task.id), taskId: String(task.id), instanceId: String(task.id) + "@" + day,
+            t: task.title || "", title: task.title || "", ic: task.icon || "flag",
+            at: minutes(task.time), m: Number(task.durationMin) || 25,
+            c: color, color: color, category: category, repeat: task.repeat || null,
+            date: day, done: isDone(task, day), fixed: !!task.time,
+            skipDates: arr(task.skipDates).slice(), dayOrder: null,
+            _nativeDate: task.date, _nativeRepeat: task.repeat || null, _native: true,
+          });
+        }
+        day = addDays(day, 1);
+      }
+    });
+    Object.keys(cal).forEach(function (dayKey) {
+      var rank = dayOrderFor(root, dayKey), rows = cal[dayKey];
+      rows.forEach(function (row, index) { row._stableIndex = index; });
+      rows.sort(function (a, b) {
+        var ai = rank.has(a.taskId), bi = rank.has(b.taskId);
+        if (ai && bi && rank.get(a.taskId) !== rank.get(b.taskId)) return rank.get(a.taskId) - rank.get(b.taskId);
+        if (ai !== bi) return ai ? -1 : 1;
+        if (!ai && a.at && b.at && a.at !== b.at) return a.at - b.at;
+        if (!ai && a.at && !b.at) return -1;
+        if (!ai && !a.at && b.at) return 1;
+        return a._stableIndex - b._stableIndex;
+      });
+      rows.forEach(function (row, index) { row.dayOrder = index; delete row._stableIndex; });
+      calDots[dayKey] = Array.from(new Set(rows.map(function (row) { return row.c; }).filter(Boolean))).slice(0, 4);
+    });
+    return { cal: cal, calDots: calDots };
+  }
   function toS(root, todayKey, prevS) {
     root = obj(root);
     var today = todayKey || localKey();
@@ -1813,6 +1864,19 @@ root.CalmLogic = api;
     var tasks = tasksRoot.filter(function (task) {
       return task && task.id != null && task.title != null && !task.archived && matchesRepeat(task, today) && arr(task.skipDates).indexOf(today) < 0;
     }).map(function (task) { return taskView(task, today); });
+    var todayOrder = dayOrderFor(root, today);
+    tasks.forEach(function (task, index) { task._stableIndex = index; });
+    tasks.sort(function (a, b) {
+      var ai = todayOrder.has(a.id), bi = todayOrder.has(b.id);
+      if (ai && bi && todayOrder.get(a.id) !== todayOrder.get(b.id)) return todayOrder.get(a.id) - todayOrder.get(b.id);
+      if (ai !== bi) return ai ? -1 : 1;
+      if (!ai && a.at && b.at && a.at !== b.at) return a.at - b.at;
+      if (!ai && a.at && !b.at) return -1;
+      if (!ai && !a.at && b.at) return 1;
+      return a._stableIndex - b._stableIndex;
+    });
+    tasks.forEach(function (task, index) { task.dayOrder = index; delete task._stableIndex; });
+    var calendar = calendarData(root, previous.sel || today);
     var done = {};
     tasks.forEach(function (task) {
       var nativeTask = tasksRoot.find(function (x) { return String(x.id) === task.id; });
@@ -1858,6 +1922,7 @@ root.CalmLogic = api;
     if (rawNotif.done !== undefined) notif.celebrate = rawNotif.done ? 1 : 0;
     var out = Object.assign({}, previous, {
       tasks: tasks, done: done, todo: todos, habits: habits, goals: goals,
+      cal: calendar.cal, calDots: calendar.calDots,
       mood: mood, moodSet: !!feeling, name: settings.profileName || root.profileName || "",
       theme: appearance.theme || root.theme || previous.theme || "white",
       notif: notif, rt: Number(settings.paceRT) || 1.4,
@@ -1893,10 +1958,10 @@ root.CalmLogic = api;
   function mockDone(S, id) { return !!(S.done && Object.prototype.hasOwnProperty.call(S.done, id)); }
   function makeTask(item, dayKey, done) {
     var task = {
-      id: String(item.id || makeId("task")), title: String(item.t || ""), date: item.day || dayKey,
+      id: String(item.id || makeId("task")), title: String(item.t || ""), date: item.date || item.day || dayKey,
       time: clock(item.at), durationMin: Math.max(1, Number(item.m) || 25),
       status: done ? "done" : "todo", priority: Number(item.tier) || 0,
-      icon: item.ic || "flag", color: item.c || COLORS[0], category: item.category || null, essential: !!item.essential,
+      icon: item.ic || "flag", color: item.c || categoryColor(item.category) || COLORS[0], category: item.category || null, essential: !!item.essential,
       remind: Array.isArray(item.remind) ? clone(item.remind) : [5],
       steps: item.small ? [String(item.small)] : [], skipDates: [], doneDates: [],
     };
@@ -1964,13 +2029,59 @@ root.CalmLogic = api;
     if (goal.ic) g.icon = goal.ic;
     return g;
   }
+  function calendarIndex(state) {
+    var index = new Map();
+    Object.keys(obj(state && state.cal)).forEach(function (key) {
+      arr(state.cal[key]).forEach(function (row) {
+        if (!row) return;
+        var id = String(row.instanceId || String(row.taskId || row.id || "") + "@" + key);
+        index.set(id, { key: key, date: keyDate(row.date) ? row.date : key, row: row });
+      });
+    });
+    return index;
+  }
+  function calendarOrder(state, key) {
+    return arr(obj(state && state.cal)[key]).map(function (row) { return String(row && (row.taskId || row.id) || ""); }).filter(Boolean);
+  }
+  function applyCalendarFields(nativeTask, row, previous) {
+    if (!nativeTask || !row || !previous) return;
+    var categoryChanged = row.category !== previous.category;
+    var cChanged = row.c !== previous.c, colorChanged = row.color !== previous.color;
+    if (!categoryChanged && !cChanged && !colorChanged) return;
+    if (categoryChanged) nativeTask.category = row.category || null;
+    var color = cChanged ? row.c : colorChanged ? row.color : categoryChanged ? categoryColor(row.category) || row.c || row.color : row.c || row.color;
+    nativeTask.color = color || COLORS[0];
+  }
+  function applyMovedRow(nativeTasks, source, row, from, to, copyId) {
+    if (!source || !from || !to || from === to) return;
+    if (!source.repeat) { source.date = to; return; }
+    source.skipDates = arr(source.skipDates).slice();
+    if (source.skipDates.indexOf(from) < 0) source.skipDates.push(from);
+    var id = String(copyId || (row && (row.originalTaskId || row.oneOff) ? row.taskId || row.id : source.id + "-moved-" + to));
+    if (id === String(source.id)) id = String(source.id) + "-moved-" + to;
+    var copy = nativeTasks.find(function (task) { return task && String(task.id) === id; });
+    if (!copy) { copy = clone(source); copy.id = id; nativeTasks.push(copy); }
+    copy.date = to; copy.repeat = null; copy.skipDates = []; copy.doneDates = [];
+    copy.status = row && row.done ? "done" : "todo";
+    if (copy.status === "done") copy.doneOn = to;
+    else if (Object.prototype.hasOwnProperty.call(copy, "doneOn")) copy.doneOn = null;
+    if (row) {
+      if (row.t !== undefined || row.title !== undefined) copy.title = String(row.t || row.title || "");
+      if (row.ic !== undefined) copy.icon = row.ic || "flag";
+      if (row.at !== undefined) copy.time = clock(row.at);
+      if (row.m !== undefined) copy.durationMin = Math.max(1, Number(row.m) || 25);
+      if (row.category !== undefined) copy.category = row.category || null;
+      if (row.c !== undefined || row.color !== undefined) copy.color = row.c || row.color || COLORS[0];
+    }
+  }
   function patchMockTask(nativeTask, current, previous, today) {
     if (current.t !== previous.t) nativeTask.title = String(current.t || "");
     if (Number(current.m) !== Number(previous.m)) nativeTask.durationMin = Math.max(1, Number(current.m) || 25);
     if (Number(current.at) !== Number(previous.at)) nativeTask.time = clock(current.at);
     if (current.ic !== previous.ic) nativeTask.icon = current.ic || "flag";
-    if (current.c !== previous.c) nativeTask.color = current.c || COLORS[0];
     if (current.category !== previous.category) nativeTask.category = current.category || null;
+    if (current.c !== previous.c) nativeTask.color = current.c || categoryColor(current.category) || COLORS[0];
+    else if (current.category !== previous.category) nativeTask.color = categoryColor(current.category) || current.c || COLORS[0];
     if (current.repeat !== previous.repeat) nativeTask.repeat = current.repeat || null;
     if (!equal(current.remind, previous.remind)) nativeTask.remind = Array.isArray(current.remind) ? clone(current.remind) : [];
     if (current.essential !== previous.essential) nativeTask.essential = !!current.essential;
@@ -1988,6 +2099,25 @@ root.CalmLogic = api;
     var prevTasks = arr(prevS.tasks), currentTasks = arr(S.tasks);
     var prevById = new Map(prevTasks.filter(function (t) { return t && t.id != null; }).map(function (t) { return [String(t.id), t]; }));
     var currentById = new Map(currentTasks.filter(function (t) { return t && t.id != null; }).map(function (t) { return [String(t.id), t]; }));
+    var previousCalendar = calendarIndex(prevS), currentCalendar = calendarIndex(S), movedInstances = new Set();
+    previousCalendar.forEach(function (before, instanceId) {
+      var now = currentCalendar.get(instanceId);
+      if (!now || now.date === before.date) return;
+      var row = now.row, originalId = String(row.originalTaskId || before.row.originalTaskId || before.row.taskId || before.row.id || "");
+      var source = nativeTasks.find(function (task) { return task && String(task.id) === originalId; });
+      if (!source) return;
+      var copyId = row.originalTaskId || row.oneOff ? String(row.taskId || row.id) : null;
+      applyMovedRow(nativeTasks, source, row, before.date, now.date, copyId);
+      movedInstances.add(originalId + "@" + before.date);
+    });
+    currentCalendar.forEach(function (now, instanceId) {
+      var before = previousCalendar.get(instanceId);
+      if (!before) return;
+      var id = String(now.row.taskId || now.row.id || "");
+      var nativeTask = nativeTasks.find(function (task) { return task && String(task.id) === id; });
+      if (!nativeTask && now.row.originalTaskId) nativeTask = nativeTasks.find(function (task) { return task && String(task.id) === String(now.row.originalTaskId); });
+      applyCalendarFields(nativeTask, now.row, before.row);
+    });
 
     currentTasks.forEach(function (item) {
       var id = String(item.id), previous = prevById.get(id);
@@ -2000,6 +2130,21 @@ root.CalmLogic = api;
         return;
       }
       var nativeTask = nativeTasks[index];
+      var requestedDate = keyDate(item.date) ? item.date : keyDate(item.day) ? item.day : keyDate(item._nativeDate) ? item._nativeDate : null;
+      var previousDate = keyDate(previous.date) ? previous.date : keyDate(previous._nativeDate) ? previous._nativeDate : nativeTask.date;
+      if (requestedDate && requestedDate !== previousDate) {
+        if (nativeTask.repeat) {
+          var fromDate = previous.instanceDate || today, moveKey = id + "@" + fromDate;
+          if (fromDate !== requestedDate && !movedInstances.has(moveKey)) {
+            applyMovedRow(nativeTasks, nativeTask, {
+              taskId: id + "-moved-" + requestedDate, id: id + "-moved-" + requestedDate,
+              t: item.t, ic: item.ic, at: item.at, m: item.m, c: item.c,
+              category: item.category, done: mockDone(S, id),
+            }, fromDate, requestedDate, id + "-moved-" + requestedDate);
+            movedInstances.add(moveKey);
+          }
+        } else nativeTask.date = requestedDate;
+      }
       patchMockTask(nativeTask, item, previous, today);
       var wasDone = mockDone(prevS, id), nowDone = mockDone(S, id);
       if (wasDone !== nowDone) setDone(nativeTask, nowDone, today);
@@ -2015,6 +2160,20 @@ root.CalmLogic = api;
         nativeTask.doneDates = arr(nativeTask.doneDates).filter(function (d) { return d !== today; });
       } else nativeTasks.splice(index, 1);
     });
+
+    var dayOrder = obj(root.dayOrder), orderChangedToday = false, anyOrderChanged = false;
+    var calendarDays = new Set(Object.keys(obj(prevS.cal)).concat(Object.keys(obj(S.cal))));
+    calendarDays.forEach(function (dayKey) {
+      var wasOrder = calendarOrder(prevS, dayKey), nextOrder = calendarOrder(S, dayKey);
+      if (equal(wasOrder, nextOrder)) return;
+      dayOrder[dayKey] = nextOrder;
+      anyOrderChanged = true;
+      if (dayKey === today) orderChangedToday = true;
+    });
+    var wasTaskOrder = prevTasks.map(function (task) { return String(task && task.id || ""); }).filter(Boolean);
+    var nextTaskOrder = currentTasks.map(function (task) { return String(task && task.id || ""); }).filter(Boolean);
+    if (!orderChangedToday && !equal(wasTaskOrder, nextTaskOrder)) { dayOrder[today] = nextTaskOrder; anyOrderChanged = true; }
+    if (anyOrderChanged) root.dayOrder = dayOrder;
 
     var rootGoals = arr(root.goals), prevGoals = arr(prevS.goals), currentGoals = arr(S.goals);
     var prevGoalsById = new Map(prevGoals.filter(function (g) { return g && g.id != null; }).map(function (g) { return [String(g.id), g]; }));

@@ -182,4 +182,83 @@ parkAfter.tasks.find(task => task.id === 'plain').parked = 1;
 PaceData.applyBack(parkRoot, parkAfter, clone(parkBefore));
 assert.equal(parkRoot.tasks.find(task => task.id === 'plain').status, 'parked');
 
+const yearState = PaceData.toS(extendedRoot, today, { view: 'year', sel: today });
+assert.equal(Object.keys(yearState.cal).length, 1095, 'Year view has three full years of day rows');
+assert.ok(yearState.cal['2025-01-01'] && yearState.cal['2027-12-31'], 'calendar includes full years around selection');
+assert.ok(Array.isArray(yearState.calDots['2027-12-31']), 'every calendar day has a dot entry');
+assert.ok(yearState.cal[today].some(row => row.taskId === 'extended'), 'custom repeat expands into calendar rows');
+assert.ok(yearState.cal['2026-12-01'].some(row => row.taskId === 'extended'));
+assert.ok(!yearState.cal['2026-12-02'].some(row => row.taskId === 'extended'), 'custom until date bounds calendar dots');
+const paletteState = PaceData.toS({ tasks: [{ id: 'palette', title: 'Health visit', date: today, category: 'health' }] }, today);
+assert.deepEqual(paletteState.calDots[today], ['#E86F6F'], 'calendar dots use category color when task color is absent');
+
+const moveRoot = clone(original);
+const moveBefore = PaceData.toS(moveRoot, today);
+const moveAfter = clone(moveBefore);
+const movedOneOff = moveAfter.cal[today].find(row => row.taskId === 'plain');
+moveAfter.cal[today] = moveAfter.cal[today].filter(row => row.taskId !== 'plain');
+moveAfter.cal['2026-11-28'].push(Object.assign({}, movedOneOff, { date: '2026-11-28' }));
+moveAfter.tasks.find(task => task.id === 'plain').date = '2026-11-28';
+PaceData.applyBack(moveRoot, moveAfter, clone(moveBefore));
+assert.equal(moveRoot.tasks.find(task => task.id === 'plain').date, '2026-11-28', 'calendar row move writes native date');
+assert.ok(moveRoot.dayOrder[today] && !moveRoot.dayOrder[today].includes('plain'), 'source day order removes moved task');
+assert.ok(moveRoot.dayOrder['2026-11-28'].includes('plain'), 'destination day order includes moved task');
+
+const directMoveRoot = clone(original);
+const directMoveBefore = PaceData.toS(directMoveRoot, today);
+const directMoveAfter = clone(directMoveBefore);
+directMoveAfter.tasks.find(task => task.id === 'plain').date = '2026-11-29';
+PaceData.applyBack(directMoveRoot, directMoveAfter, clone(directMoveBefore));
+assert.equal(directMoveRoot.tasks.find(task => task.id === 'plain').date, '2026-11-29', 'S.tasks date change writes native task date');
+
+const repeatingMoveRoot = clone(original);
+const repeatingMoveBefore = PaceData.toS(repeatingMoveRoot, today);
+const repeatingMoveAfter = clone(repeatingMoveBefore);
+const repeatedRow = repeatingMoveAfter.cal[today].find(row => row.taskId === 'daily');
+repeatingMoveAfter.cal[today] = repeatingMoveAfter.cal[today].filter(row => row.taskId !== 'daily');
+repeatingMoveAfter.cal['2026-11-27'].push(Object.assign({}, repeatedRow, {
+  id: 'daily-moved-2026-11-27', taskId: 'daily-moved-2026-11-27',
+  originalTaskId: 'daily', oneOff: true, movedFrom: today, date: '2026-11-27', repeat: null,
+}));
+PaceData.applyBack(repeatingMoveRoot, repeatingMoveAfter, clone(repeatingMoveBefore));
+assert.ok(repeatingMoveRoot.tasks.find(task => task.id === 'daily').skipDates.includes(today), 'moving repeat skips original day');
+const repeatedCopy = repeatingMoveRoot.tasks.find(task => task.id === 'daily-moved-2026-11-27');
+assert.equal(repeatedCopy.date, '2026-11-27');
+assert.equal(repeatedCopy.repeat, null, 'repeat move creates a one-off task');
+
+const directRepeatRoot = clone(original);
+const directRepeatBefore = PaceData.toS(directRepeatRoot, today);
+const directRepeatAfter = clone(directRepeatBefore);
+directRepeatAfter.tasks.find(task => task.id === 'daily').date = '2026-11-28';
+PaceData.applyBack(directRepeatRoot, directRepeatAfter, clone(directRepeatBefore));
+assert.ok(directRepeatRoot.tasks.find(task => task.id === 'daily').skipDates.includes(today));
+assert.equal(directRepeatRoot.tasks.find(task => task.id === 'daily-moved-2026-11-28').date, '2026-11-28');
+
+const categoryRoot = clone(original);
+const categoryBefore = PaceData.toS(categoryRoot, today);
+const categoryAfter = clone(categoryBefore);
+const categoryRow = categoryAfter.cal[today].find(row => row.taskId === 'plain');
+categoryRow.category = 'family';
+PaceData.applyBack(categoryRoot, categoryAfter, clone(categoryBefore));
+assert.equal(categoryRoot.tasks.find(task => task.id === 'plain').category, 'family', 'calendar category writes to native task');
+assert.equal(categoryRoot.tasks.find(task => task.id === 'plain').color, '#F2A04B', 'calendar category selects its native color');
+
+const colorRoot = clone(original);
+const colorBefore = PaceData.toS(colorRoot, today);
+const colorAfter = clone(colorBefore);
+const colorRow = colorAfter.cal[today].find(row => row.taskId === 'plain');
+colorRow.c = '#123456'; colorRow.color = '#123456';
+PaceData.applyBack(colorRoot, colorAfter, clone(colorBefore));
+assert.equal(colorRoot.tasks.find(task => task.id === 'plain').color, '#123456', 'calendar color writes to native task');
+
+const orderRoot = clone(original);
+const orderBefore = PaceData.toS(orderRoot, today);
+const orderAfter = clone(orderBefore);
+orderAfter.cal[today].reverse();
+const expectedDayOrder = orderAfter.cal[today].map(row => row.taskId);
+PaceData.applyBack(orderRoot, orderAfter, clone(orderBefore));
+assert.deepEqual(orderRoot.dayOrder[today], expectedDayOrder, 'calendar order writes task ids to root.dayOrder');
+const orderRoundTrip = PaceData.toS(orderRoot, today);
+assert.deepEqual(orderRoundTrip.cal[today].map(row => row.taskId), expectedDayOrder, 'root.dayOrder restores calendar order');
+
 console.log('sync round-trip tests passed');
