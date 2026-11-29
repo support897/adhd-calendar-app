@@ -706,6 +706,85 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Calendar v2 */
+.pace-view-switch { min-width: 0; }
+.pace-view-switch button { min-width: 0; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
+.pace-calendar-body { margin-top: 12px; }
+.pace-years-strip { display: flex; gap: 7px; overflow-x: auto; padding: 8px 0 11px; scrollbar-width: none; }
+.pace-years-strip::-webkit-scrollbar { display: none; }
+.pace-year-pill { min-width: 60px; min-height: 36px; padding: 0 12px; border-radius: 14px; background: var(--card); color: var(--ink3); font: 800 13px var(--fu); box-shadow: inset 0 0 0 1px var(--hair); }
+.pace-year-pill.is-on { background: var(--accent); color: #fff; box-shadow: none; }
+.pace-years-hint { margin: 1px 0 12px; text-align: center; }
+.pace-month-grid { padding: 10px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); }
+.pace-cal-weekheads, .pace-cal-month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.pace-cal-weekheads { margin-bottom: 4px; color: var(--ink3); font: 800 10px var(--fu); text-align: center; }
+.pace-cal-date { position: relative; display: flex; min-width: 0; min-height: 45px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 2px; border-radius: 11px; background: transparent; color: var(--ink); }
+.pace-cal-date:hover, .pace-cal-date.pace-drop-target { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.pace-cal-date.is-selected { box-shadow: inset 0 0 0 2px var(--accent); }
+.pace-cal-date.is-today .pace-cal-daynum { background: var(--ink); color: var(--bg); }
+.pace-cal-daynum { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 50%; font: 800 12px var(--fu); }
+.pace-cal-dots { display: flex; min-height: 5px; justify-content: center; gap: 2px; }
+.pace-cal-dots i, .pace-task-dot { width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--dot-color, var(--task-color, var(--accent))); }
+.pace-cal-date small { color: var(--ink3); font: 700 8px var(--fu); }
+.pace-cal-blank { min-height: 38px; }
+.pace-year-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pace-mini-month { min-width: 0; padding: 7px 6px; border-radius: 15px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); }
+.pace-mini-title { width: 100%; padding: 0 0 5px; text-align: left; color: var(--ink); font: 800 11px var(--fu); }
+.pace-cal-month-days.is-mini { gap: 1px; }
+.pace-cal-date.is-mini { min-height: 17px; gap: 0; padding: 0; border-radius: 4px; }
+.pace-cal-date.is-mini .pace-cal-daynum { width: 13px; height: 13px; font: 700 7px var(--fu); }
+.pace-cal-date.is-mini .pace-cal-dots { min-height: 3px; gap: 1px; }
+.pace-cal-date.is-mini .pace-cal-dots i { width: 3px; height: 3px; }
+.pace-cal-date.is-mini small { display: none; }
+.pace-cal-date.is-mini.is-selected { box-shadow: inset 0 0 0 1px var(--accent); }
+.pace-cal-date.is-mini.is-today .pace-cal-daynum { background: var(--accent); color: #fff; }
+.pace-cal-month-days.is-mini .pace-cal-blank { min-height: 17px; }
+.pace-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pace-week-day { min-width: 0; min-height: 74px; padding: 5px 3px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); }
+.pace-week-date { display: grid; width: 100%; justify-items: center; gap: 2px; color: var(--ink3); font: 800 9px var(--fu); }
+.pace-week-date b { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; color: var(--ink); font-size: 12px; }
+.pace-week-day[data-date=""] { outline: 0; }
+.pace-week-event { display: flex; align-items: center; gap: 3px; margin-top: 4px; overflow: hidden; color: var(--ink3); font: 700 8px var(--fu); }
+.pace-week-event i { width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--task-color); }
+.pace-week-day small { display: block; margin-top: 3px; color: var(--ink3); font-size: 8px; }
+.pace-filter-group { margin-top: 11px; }
+.pace-filter-label { margin: 0 0 5px 2px; color: var(--ink3); font: 800 10px var(--fu); text-transform: uppercase; letter-spacing: .07em; }
+.pace-cal-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 5px; scrollbar-width: none; }
+.pace-cal-chips::-webkit-scrollbar { display: none; }
+.pace-cal-chip { display: inline-flex; min-height: 30px; flex: none; align-items: center; justify-content: center; gap: 5px; padding: 0 10px; border-radius: 99px; background: var(--bg2); color: var(--ink3); font: 800 10px var(--fu); box-shadow: inset 0 0 0 1px var(--hair); }
+.pace-cal-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--chip-color, var(--ink3)); }
+.pace-cal-chip.is-on { background: var(--chip-color, var(--accent)); color: #fff; box-shadow: none; }
+.pace-cal-chip.is-on i { background: currentColor; }
+.pace-day-list { margin-top: 9px; padding-bottom: 22px; }
+.pace-day-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 2px; }
+.pace-day-list-head h3 { margin: 0; font: 800 17px var(--fd); }
+.pace-day-list-head span { display: block; margin-top: 2px; color: var(--ink3); font: 700 10px var(--fu); }
+.pace-day-count { display: grid !important; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 50%; background: var(--bg2); color: var(--ink); font: 800 11px var(--fu) !important; }
+.pace-task-row { display: grid; grid-template-columns: 20px 8px minmax(0,1fr) auto auto; align-items: center; gap: 8px; min-height: 55px; margin: 7px 0; padding: 9px 10px; border-left: 5px solid var(--task-color); border-radius: 15px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); cursor: grab; user-select: none; }
+.pace-task-row.is-done { opacity: .55; }
+.pace-task-row.is-done .pace-task-copy b { text-decoration: line-through; }
+.pace-task-row.is-dragging { opacity: .4; }
+.pace-task-row.pace-drop-target { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.pace-drag-handle { display: grid; width: 22px; height: 34px; place-items: center; color: var(--ink3); font-size: 14px; letter-spacing: -4px; cursor: grab; touch-action: none; }
+.pace-task-dot { width: 8px; height: 8px; background: var(--task-color); }
+.pace-task-copy { min-width: 0; }
+.pace-task-copy b { display: block; overflow: hidden; color: var(--ink); font: 800 12px/1.2 var(--fu); text-overflow: ellipsis; white-space: nowrap; }
+.pace-task-copy small { display: block; margin-top: 3px; overflow: hidden; color: var(--ink3); font: 700 9px var(--fu); text-overflow: ellipsis; white-space: nowrap; }
+.pace-task-time, .pace-task-length { color: var(--ink3); font: 800 9px var(--fu); white-space: nowrap; }
+.pace-empty { padding: 18px 10px; border-radius: 15px; background: var(--card); color: var(--ink3); text-align: center; font: 700 12px var(--fu); }
+.pace-category-pick { margin-top: 12px; }
+.pace-category-pick .pace-cal-chips { flex-wrap: wrap; }
+.pace-category-pick .pace-cal-chip { min-height: 34px; }
+.pace-day-timeline #dg { overflow: hidden; }
+
+@media (max-width: 420px) {
+  .pace-view-switch button { font-size: 9.5px !important; }
+  .pace-year-grid { gap: 6px; }
+  .pace-mini-month { padding: 6px 4px; }
+  .pace-task-row { grid-template-columns: 18px 7px minmax(0,1fr) auto; gap: 6px; }
+  .pace-task-length { display: none; }
+}
 </style></head><body><div class="stage"><aside id="webSidebar" class="web-sidebar" aria-label="Main navigation" hidden><a class="web-brand" href="#" onclick="go('today');return false"><img src="assets/logo.svg" alt="Pace Calendar"></a><nav id="webNav" class="web-nav" aria-label="Pages"></nav><div class="web-side-note">Your day, at your pace.</div></aside><aside class="rail" aria-hidden="true"><div class="nav" id="nav"></div><div class="why" id="why"></div><div class="clk" id="clk"></div></aside><main id="phone"><div id="view"></div><nav class="tabbar" id="tabs" aria-label="Main navigation" hidden></nav></main></div><script src="firebase-config.js"></script><script src="firebase.js"></script><script>const LOGO="assets/logo.svg";
 function skipSvg(pose) {
   /* Skip's guide art of record (variant B composition, finished as vector
@@ -835,6 +914,7 @@ function parkedSheet(){const p=plan();sheet(`<div class="eyebrow">Parked</div><h
 function unpark(id){const t=S.tasks.find(x=>x.id===id);t.parked=0;t.tier=Math.min(t.tier,1);save();closeSheets();render();toast('Brought back into today')}
 function taskSheet(id){const t=S.tasks.find(x=>x.id===id),p=plan().items.find(x=>x.id===id)||{...t,mins:t.m,start:nowMin()},you=t.fixed?t.m:Math.round(t.m*1.4/5)*5,d=!!S.done[id];
  sheet(`<div class="row">${IB(t,52)}<div style="flex:1"><h2>${t.t}</h2><div class="sub" style="margin:0">${fmtp(p.start)} · ${dur(p.mins)}${t.src?' · from '+t.src:''}</div></div></div>
+${typeof paceTaskCategoryMarkup==='function'?paceTaskCategoryMarkup(t,S.sel):''}
 ${t.fixed?`<div class="card mt1 shake" style="background:#21392e;color:#fff"><div class="row">${ic('lock')}<b>Won't move. Pace plans around it.</b></div></div>`:`<div class="card mt1"><div class="row"><div><div class="sub" style="margin:0">You guess</div><h2>${t.m}m</h2></div><div class="sp"></div><div style="font-size:26px;color:var(--ink3)">→</div><div class="sp"></div><div style="text-align:right"><div class="sub" style="margin:0">Pace plans</div><h2 style="color:var(--accent2)">${you}m</h2></div></div><div style="position:relative;height:12px;border-radius:8px;background:var(--bg2);margin-top:8px"><i style="position:absolute;left:0;top:0;bottom:0;width:${t.m/you*100}%;border-radius:8px;background:var(--water)"></i><i style="position:absolute;left:${t.m/you*100}%;top:0;bottom:0;right:0;border-radius:0 8px 8px 0;background:repeating-linear-gradient(90deg,var(--apr) 0 5px,transparent 5px 9px)"></i></div><p class="sub">Your last 6 like this ran 1.4× long. Buffer added.</p></div>
 <div class="stp first"><div class="n">${t.s}</div><div style="flex:1"><b>${t.small}</b><div class="sub" style="margin:0">Smallest version · still counts</div></div></div>`}
 <div class="row mt2" style="gap:8px"><button class="btn" onclick="closeSheets();startFocus('${id}')">${ic('play')}Start</button><button class="btn soft" onclick="closeSheets();tick('${id}')">${ic('check')}${d?'Undo':'Done'}</button></div>
@@ -911,7 +991,7 @@ SC.settings=()=>`<div class="screen"><div class="pad"><div class="eyebrow">Setti
 <div class="card mt1"><div class="row"><div class="ib" style="--c:#5b6bd5;margin:0">${ic('cal')}</div><div style="flex:1"><b>Old calendar</b><div class="sub" style="margin:0">${S.imported?'42 events, kept fixed':'Google · Apple · Outlook · .ics'}</div></div><button class="btn sm" onclick="S.imported=true;save();render();toast('42 events brought back, kept fixed')">${S.imported?'Sync':'Bring in'}</button></div></div>
 <h3 class="mt2">Look</h3><div class="row mt1" style="gap:8px">${TH.map(t=>`<button class="swatch ${S.theme===t[0]?'on':''}" style="background:${t[1]}" onclick="S.theme='${t[0]}';save();render()"></button>`).join('')}</div>
 <h3 class="mt2">ADHD helpers</h3><div class="card mt1" style="padding:4px 14px">${tg('buddy','Body double','Skip sails beside you')}${tg('starter','5-minute starter','"Just 5" button')}${tg('buffers','Breathing gaps','10 min between blocks')}${tg('celebrate','Celebrate wins','Confetti + points')}</div>
-<h3 class="mt2">Reminders</h3><div class="card mt1" style="padding:4px 14px"><div class="li"><b style="flex:1">Morning check-in</b><button class="chip t" onclick="S.ci=((S.ci||8)%10)+1;save();render()">${(S.ci||8)}:00 am</button></div>${tg('nudge','Start nudge','5 min before')}${tg('round','Evening round-up')}${tg('loud','Loud alarm, fixed events')}</div>
+<h3 class="mt2">Reminders</h3><div class="card mt1" style="padding:4px 14px"><div class="li"><b style="flex:1">Morning check-in</b><button class="chip t" onclick="S.ci=((S.ci||8)%10)+1;save();render()">${(S.ci||8)}:00 am</button></div></div>
 <h3 class="mt2">Plan</h3><div class="card mt1 row"><div style="flex:1"><b>${{free:'Free forever',monthly:'Plus · A$4.99/mo',yearly:'Plus · A$39.99/yr',life:'Plus for life'}[S.plan]}</b><div class="sub" style="margin:0">First month free</div></div><button class="btn sm" onclick="plans()">Plans</button></div>
 <h3 class="mt2">Account</h3><div class="card mt1" style="padding:4px 14px"><div class="li"><b style="flex:1">Name</b><input type="text" value="${S.name}" style="width:120px;padding:8px;text-align:right" oninput="S.name=this.value;save()"></div><div class="li" onclick="TS=0;go('tour')"><b style="flex:1">Replay Skip's tour</b>${ic('arrow')}</div><div class="li" onclick="toast('Your data is ready ')"><b style="flex:1">Download my data</b>${ic('arrow')}</div><div class="li" onclick="go('door')"><b style="flex:1">Sign out</b>${ic('arrow')}</div><div class="li" onclick="delAcc()"><b style="flex:1;color:#c4504b">Delete my account</b></div></div></div></div>`;
 function delAcc(){sheet(`${skip('goodbye',100)}<h2 style="text-align:center">Delete everything?</h2><p class="sub" style="text-align:center">This clears the mockup demo.</p><button class="btn mt2" style="background:#c4504b" onclick="localStorage.removeItem(KEY);S=DEF();S.v2=1;closeSheets();go('door')">Delete</button><button class="btn soft mt1" onclick="closeSheets()">Keep</button>`)}
@@ -945,11 +1025,11 @@ function calDayOffset(key,baseKey=calTodayKey()){const a=calDateFromKey(key),b=c
 function calWeekStartKey(key){const d=calDateFromKey(key)||new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return calDateKey(d)}
 function calWeekday(key){const d=calDateFromKey(key);return d?DAYN[d.getDay()]:''}
 function calDateLabel(key,relative=true,year=false){const d=calDateFromKey(key);if(!d)return '';const off=calDayOffset(calDateKey(d));if(relative&&off===0)return 'Today';if(relative&&off===1)return 'Tomorrow';return `${DAYN[d.getDay()].slice(0,3)} ${d.getDate()} ${MONTHN[d.getMonth()]}${year?' '+d.getFullYear():''}`}
-function calTitle(){const d=calDateFromKey(S.sel)||new Date();return S.view==='year'?String(d.getFullYear()):S.view==='day'?`${DAYN[d.getDay()]}, ${d.getDate()} ${MONTHN[d.getMonth()]} ${d.getFullYear()}`:`${MONTHN[d.getMonth()]} ${d.getFullYear()}`}
+function calTitle(){const d=calDateFromKey(S.sel)||new Date();return S.view==='allyears'?'All years':S.view==='year'?String(d.getFullYear()):S.view==='day'?`${DAYN[d.getDay()]}, ${d.getDate()} ${MONTHN[d.getMonth()]} ${d.getFullYear()}`:`${MONTHN[d.getMonth()]} ${d.getFullYear()}`}
 function calMove(delta){const d=calDateFromKey(S.sel)||new Date(),day=d.getDate();if(S.view==='day')d.setDate(d.getDate()+delta);else if(S.view==='week')d.setDate(d.getDate()+delta*7);else{d.setDate(1);if(S.view==='year')d.setFullYear(d.getFullYear()+delta);else d.setMonth(d.getMonth()+delta);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}S.sel=calDateKey(d);save();render()}
 function calToday(){S.sel=calTodayKey();save();render()}
 function calSelectDay(key){S.sel=calDateKey(key);S.view='day';const now=_eRealNow();S.autoscroll=calDayOffset(S.sel)===0&&now>=420&&now<=1290?1:0;save();render()}
-if(!calDateFromKey(S.sel)){S.sel=calTodayKey();save()}
+if(!calDateFromKey(S.sel)){S.sel=calTodayKey();save()}if(!S._paceCalendarV2){S.sel=calTodayKey();S.view='day';S.calRepeatFilter='daily';S.calCategoryFilter='all';S._paceCalendarV2=1;save()}
 const _eRealNow=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 let _ePlanClock=0,_eUsePlanClock=false;
 try{Object.defineProperty(S,'clock',{enumerable:true,configurable:true,get(){return _eUsePlanClock?_ePlanClock:'live'},set(){_ePlanClock=0}})}catch(_e){S.clock='live'}
@@ -1031,7 +1111,7 @@ const dlab=d=>calDateLabel(typeof d==='string'?d:calKeyOffset(Number(d)||0),fals
 const sizeOf=(g)=>{const b=g.big[S.mood];return{lab:b[0],g:b[1],e:Math.max(1,Math.round(b[1]*g.k))}};
 // === Plus chooser ===
 function plusSheet(){sheet(`<h2 style="text-align:center">What would you like to add?</h2><div class="mt1">${[['task','checkmark','A task','Say it in one sentence','todo'],['goal','target','A goal','Pace cuts it into small steps','flag'],['habit','leaf','A habit','Something you do again and again','heart'],['talk','mic','Talk to Skip','Say it, type it, or read notes','chat'],['todo','list','A to-do','Just one line','check'],['form','form','Quick form','Everything on one page','doc']].map(x=>`<button class="stp" style="width:100%;text-align:left;padding:10px 12px;border-radius:20px" onclick="plusGo('${x[0]}')"><span class="ib2" style="color:var(--accent2);background:#5b6bd51a">${ic(x[4])}</span><div style="flex:1"><b style="font-size:15px">${x[2]}</b><div class="sub" style="margin:0">${x[3]}</div></div>${ic('arrow')}</button>`).join('')}</div>`)}
-function plusGo(k){closeSheets();if(k==='task')sentenceSheet();else if(k==='goal'){GW={step:0,n:'',why:'',days:30,pace:'daily',kind:'personal',mins:20};goalWiz()}else if(k==='habit'){HW={step:0,n:'',freq:'daily',remind:1,ic:'star',c:'#5b6bd5',cat:'health'};habWiz()}else if(k==='talk')go('talk');else if(k==='todo')go('todo');else newTask()}
+function plusGo(k){closeSheets();if(k==='task')paceAddSheet();else if(k==='goal'){GW={step:0,n:'',why:'',days:30,pace:'daily',kind:'personal',mins:20};goalWiz()}else if(k==='habit'){HW={step:0,n:'',freq:'daily',remind:1,ic:'star',c:'#5b6bd5',cat:'health'};habWiz()}else if(k==='talk')go('talk');else if(k==='todo')go('todo');else newTask()}
 // === Task sentence ===
 let SEN='';
 function parseSentence(x){x=x.trim();let low=x.toLowerCase(),day=calTodayKey(),at=0,m=15;const mt=low.match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)/);if(mt){let h=+mt[1]%12+(mt[3]==='pm'?12:0);at=h*60+(+mt[2]||0)}
@@ -1110,7 +1190,7 @@ ${nx?`<div class="eyebrow mt2" style="color:var(--ink3)">Today's step, sized for
 ${Object.keys(weeks).sort().map(k=>`<div class="eyebrow mt2" style="color:var(--ink3)">Week of ${calDateLabel(k,false)}</div>${weeks[k].map(s=>`<div class="stp ${s===nx?'first':''}" style="padding:8px 10px;${s.done?'opacity:.55':''}"><button class="ck ${s.done?'on':''}" style="width:38px;height:38px" onclick="tickStep('${g.id}','${s.id}')">${s.done?ic('check'):''}</button><div style="flex:1;min-width:0"><b style="font-size:13.5px;${s.done?'text-decoration:line-through':''}">${s.t}</b><div class="sub" style="margin:0;font-size:11.5px">${slab(s)} · ${s.m} min${s.who?' · '+s.who:''}</div>${S.mood==='bad'&&!s.done?`<div style="font-size:11.5px;font-weight:800;color:var(--accent2);margin-top:2px">${ic('smile','s')} Smallest: ${s.mv}</div>`:''}</div><button class="chip t" onclick="stepToDay('${g.id}','${s.id}')">${ic('calplus','s')}</button></div>`).join('')}`).join('')}
 <div class="row mt2" style="gap:8px"><button class="btn soft sm" style="flex:1" onclick="S.view='day';go('cal')">${ic('cal')}Calendar</button><button class="btn soft sm" style="flex:1" onclick="shareSheet('${g.id}')">${ic('send')}Share</button></div></div></div>`};
 function tickStep(gid,sid){const g=S.goals.find(x=>x.id===gid),s=g.steps.find(x=>x.id===sid);s.done=s.done?0:1;if(s.done){S.xp+=10;confetti();toast('Step done. That counts. +10')}save();render()}
-function stepToDay(gid,sid){const g=S.goals.find(x=>x.id===gid),s=g.steps.find(x=>x.id===sid);S.tasks.push({id:'x'+Date.now(),t:s.t,ic:g.ic,at:0,m:Math.round(s.m*g.k/5)*5,s:Math.max(2,Math.round(s.m/4)),g:s.m,tier:1,c:g.c,small:s.mv});save();toast('"'+s.t+'" placed on Today','See',()=>go('today'));render()}
+function stepToDay(gid,sid){const g=S.goals.find(x=>x.id===gid),s=g.steps.find(x=>x.id===sid);S.tasks.push({id:'x'+Date.now(),t:s.t,ic:g.ic,at:0,m:Math.round(s.m*g.k/5)*5,s:Math.max(2,Math.round(s.m/4)),g:s.m,tier:1,c:g.c,category:g.kind||g.category||'other',remind:[5],small:s.mv});save();toast('"'+s.t+'" placed on Today','See',()=>go('today'));render()}
 function goalMenu(id){sheet(`<h2>${S.goals.find(x=>x.id===id).short}</h2><div class="mt1">${[['archive','Archive goal','archive'],['trash','Delete goal','trash']].map(x=>`<button class="li" style="width:100%;text-align:left" onclick="goalAct('${id}','${x[0]}')"><span style="${x[0]==='trash'?'color:#c4504b':''}">${ic(x[0]==='archive'?'doc':'trash')}</span><b style="flex:1;${x[0]==='trash'?'color:#c4504b':''}">${x[1]}</b></button>`).join('')}</div>`)}
 function goalAct(id,a){const g=S.goals.find(x=>x.id===id);S.goals=S.goals.filter(x=>x.id!==id);if(a==='archive')S.archived.push(g);save();closeSheets();go('goals');toast(a==='archive'?'Archived':'Deleted')}
 SC.archive=()=>`<div class="screen"><div class="pad">${back('Archive')}${S.archived.length?S.archived.map((g,i)=>`<div class="stp"><b style="flex:1">${g.n}</b><button class="chip t" onclick="S.goals.push(S.archived.splice(${i},1)[0]);save();render()">Restore</button></div>`).join(''):`<div style="text-align:center;margin-top:40px">${skip('rest',140)}<h3>Nothing here yet</h3></div>`}</div></div>`;
@@ -1292,6 +1372,273 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
 // task math in the task sentence preview
 (function(){const sp=senPrev;senPrev=function(){sp();const e=document.getElementById('sprev');if(!e||!SEN.trim())return;const p=parseSentence(SEN),f=S.rt||1.4,pl=Math.round(p.m*f/5)*5,sm=Math.max(3,Math.round(p.m/4)),gr=Math.round(pl*1.5/5)*5;e.innerHTML+=`<div class="row mt1" style="gap:6px">${[['bad',sm],['ok',pl],['great',gr]].map(x=>`<div style="flex:1;text-align:center;background:var(--bg2);border-radius:14px;padding:5px 2px"><div style="color:${MC[x[0]]}">${face(x[0],18)}</div><div style="font:800 12px var(--fu)">${x[1]}m</div></div>`).join('')}</div>`}})();
 
+/* ADHD Calendar logic. Pure functions, shared by the app and the node tests.
+   No shame rules live here: nothing in this file ever labels a task late,
+   failed or missed. Parked means parked, never dropped. */
+(function (root) {
+"use strict";
+var tr = window.t; /* the language layer (i18n.js) */
+
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function toKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseKey(key) { var p = String(key).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function addDays(key, n) { var d = parseKey(key); d.setDate(d.getDate() + n); return toKey(d); }
+function todayKey(now) { return toKey(now || new Date()); }
+function toMin(hhmm) { if (!hhmm) return null; var p = String(hhmm).split(":"); return (+p[0]) * 60 + (+p[1] || 0); }
+function toHHMM(mins) { mins = ((mins % 1440) + 1440) % 1440; return pad(Math.floor(mins / 60)) + ":" + pad(mins % 60); }
+
+/* Start nudge time: the task block begins at its time, so the nudge lands a
+   short setup lead-in before it (default 5 minutes, user changeable). */
+function nudgeTime(task, setupMin) {
+  if (!task.time) return null;
+  return toHHMM(toMin(task.time) - (setupMin == null ? 5 : setupMin));
+}
+
+var CATEGORIES = [
+  { id: "money",   words: ["pay", "bill", "invoice", "bank", "tax", "rent", "budget", "quote", "price", "refund"], color: "#C9920E" },
+  { id: "health",  words: ["doctor", "dentist", "medicine", "tablet", "gym", "walk", "run", "yoga", "therapist", "physio", "vet", "appointment"], color: "#E85D75" },
+  { id: "work",    words: ["work", "meeting", "email", "report", "client", "boss", "presentation", "spreadsheet", "call the office"], color: "#5B6BD5" },
+  { id: "home",    words: ["clean", "tidy", "wash", "laundry", "kitchen", "bedroom", "bins", "garden", "cook", "dishes", "vacuum", "mop"], color: "#35704E" },
+  { id: "people",  words: ["call", "visit", "birthday", "friend", "mum", "mom", "dad", "kids", "school", "pick up", "pickup", "message", "text"], color: "#F2994A" },
+  { id: "errands", words: ["shop", "groceries", "buy", "post office", "pharmacy", "petrol", "fuel", "drop off", "collect"], color: "#20A39E" },
+  { id: "rest",    words: ["rest", "nap", "read", "bath", "breathe", "meditate", "break", "sit outside"], color: "#8E7CC3" }
+];
+var DEFAULT_COLOR = "#7A8699";
+function categoryFor(title) {
+  var t = " " + String(title).toLowerCase() + " ";
+  for (var i = 0; i < CATEGORIES.length; i++) {
+    for (var j = 0; j < CATEGORIES[i].words.length; j++) {
+      if (t.indexOf(CATEGORIES[i].words[j]) !== -1) return { id: CATEGORIES[i].id, color: CATEGORIES[i].color };
+    }
+  }
+  return { id: "general", color: DEFAULT_COLOR };
+}
+
+function estimateDuration(title) {
+  var t = String(title).toLowerCase();
+  if (/\b(email|message|text|reply|call|phone)\b/.test(t)) return 10;
+  if (/\b(clean|tidy|organise|organize|declutter|laundry|garden)\b/.test(t)) return 30;
+  if (/\b(shop|groceries|appointment|doctor|dentist|meeting)\b/.test(t)) return 45;
+  if (/\b(write|report|plan|study|pack|prep)\b/.test(t)) return 45;
+  return 25;
+}
+
+var UMBRELLA = /\b(clean|tidy|organise|organize|declutter|sort out|sort|plan|fix|write|study|pack|prep|prepare|build|set up|deal with)\b/i;
+function isBig(title, durationMin) {
+  /* A fixed appointment is never a "big task", however long it runs. */
+  if (/\b(appointment|meeting|flight|lesson|class|shift|interview)\b/i.test(title)) return false;
+  return durationMin >= 90 || UMBRELLA.test(title) || (/\band\b/i.test(title) && title.split(/\s+/).length >= 6);
+}
+/* Starter steps: small, physical, verb first. Always editable in the app. */
+function decompose(title, durationMin, force) {
+  if (!force && !isBig(title, durationMin)) return [];
+  var short = String(title).replace(/\s+/g, " ").trim();
+  if (short.length > 42) short = short.slice(0, 42) + "…";
+  return [
+    { text: tr("Get out what you need for: {title}", { title: short }), done: false },
+    { text: tr("Do the first small part for 10 minutes"), done: false },
+    { text: tr("Put things away, then write the next step"), done: false }
+  ];
+}
+
+var WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+var MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+function nextWeekday(baseKey, wd, strictlyAfter) {
+  var d = parseKey(baseKey);
+  var diff = (wd - d.getDay() + 7) % 7;
+  if (diff === 0 && strictlyAfter) diff = 7;
+  d.setDate(d.getDate() + diff);
+  return toKey(d);
+}
+
+/* An impossible date key (2027-02-29, 2027-04-31) matches no real
+   day in any view — the task would exist nowhere. Normalise at the
+   parser's choke point: Feb 29 rolls forward to the next leap year;
+   any other overflow clamps to the month's real last day (PACE-009). */
+function realDate(key) {
+  var p = String(key).split("-"); var y = +p[0], m = +p[1], d = +p[2];
+  if (!y || m < 1 || m > 12 || !d) return key;
+  var dim = new Date(y, m, 0).getDate();
+  if (d <= dim) return key;
+  if (m === 2 && d === 29) { do { y++; dim = new Date(y, 2, 0).getDate(); } while (dim < 29); return y + "-02-29"; }
+  return y + "-" + pad(m) + "-" + pad(dim);
+}
+
+function parseItem(raw, baseKey) {
+  var s = " " + String(raw).trim().replace(/\s+/g, " ") + " ";
+  if (s.trim().length < 1) return null;
+  var priority = 0;
+  var bang = s.match(/(!+)\s*$/);
+  if (bang) { priority = Math.min(3, bang[1].length); s = s.replace(/!+\s*$/, " "); }
+  s = s.replace(/^\s*(task|todo|reminder)\s*[:\-]\s*/i, " ");
+  s = s.replace(/\b(remind me to|i need to|need to|remember to)\b/i, " ");
+  var repeat = null;
+  var rm = s.match(/\bevery (day|weekday|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|evening|night)\b/i);
+  if (rm) { var rw = rm[1].toLowerCase(); repeat = (rw === "morning" || rw === "evening" || rw === "night") ? "every day" : "every " + rw; s = s.replace(rm[0], " "); }
+  else if (/\bdaily\b/i.test(s)) { repeat = "every day"; s = s.replace(/\bdaily\b/i, " "); }
+  else if (/\bweekly\b/i.test(s)) { repeat = "every week"; s = s.replace(/\bweekly\b/i, " "); }
+
+  var date = baseKey, dm;
+  if (/\bday after tomorrow\b/i.test(s)) { date = addDays(baseKey, 2); s = s.replace(/\bday after tomorrow\b/i, " "); }
+  else if (/\btomorrow\b/i.test(s)) { date = addDays(baseKey, 1); s = s.replace(/\btomorrow\b/i, " "); }
+  else if (/\btonight\b/i.test(s)) { s = s.replace(/\btonight\b/i, " at 7pm "); }
+  else if (/\btoday\b/i.test(s)) { s = s.replace(/\btoday\b/i, " "); }
+  else if ((dm = s.match(/\bin (\d+) days?\b/i))) { date = addDays(baseKey, +dm[1]); s = s.replace(dm[0], " "); }
+  else if ((dm = s.match(/\b(?:on\s+)?next (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i))) { date = nextWeekday(baseKey, WEEKDAYS.indexOf(dm[1].toLowerCase()), true); if ((parseKey(date) - parseKey(baseKey)) / 86400000 < 7) date = addDays(date, 7); s = s.replace(dm[0], " "); }
+  else if ((dm = s.match(/\b(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/i))) { date = nextWeekday(baseKey, WEEKDAYS.indexOf(dm[1].toLowerCase().slice(0, 3) === "mon" ? "monday" : dm[1].toLowerCase()), false); if (date === baseKey) { /* same weekday means today */ } s = s.replace(dm[0], " "); }
+  else if ((dm = s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) { date = dm[1] + "-" + dm[2] + "-" + dm[3]; s = s.replace(dm[0], " "); }
+  else if ((dm = s.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/))) { var yr = dm[3] ? (+dm[3] < 100 ? 2000 + (+dm[3]) : +dm[3]) : parseKey(baseKey).getFullYear(); date = yr + "-" + pad(+dm[2]) + "-" + pad(+dm[1]); s = s.replace(dm[0], " "); }
+  else if ((dm = s.match(/\b(?:on\s+)?(\d{1,2}) (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)(?:\s+(\d{4}))?\b/i))) { var monWord = dm[2].toLowerCase(); var mo = MONTHS.indexOf(monWord.length > 3 ? monWord : ({ jan: "january", feb: "february", mar: "march", apr: "april", jun: "june", jul: "july", aug: "august", sep: "september", oct: "october", nov: "november", dec: "december" }[monWord] || monWord)); var y2 = dm[3] ? +dm[3] : parseKey(baseKey).getFullYear(); var cand = y2 + "-" + pad(mo + 1) + "-" + pad(+dm[1]); if (!dm[3] && cand < baseKey) cand = (y2 + 1) + "-" + pad(mo + 1) + "-" + pad(+dm[1]); date = cand; s = s.replace(dm[0], " "); }
+
+  var time = null, tm;
+  if ((tm = s.match(/\bat (\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i)) || (tm = s.match(/\b(\d{1,2})(?::(\d{2}))\s*(am|pm)\b/i)) || (tm = s.match(/\b(\d{1,2})(am|pm)\b/i)) || (tm = s.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/))) {
+    var h = +tm[1], mi = +(tm[2] || 0), ap = (tm[3] || "").toLowerCase();
+    if (ap === "pm" && h < 12) h += 12;
+    if (ap === "am" && h === 12) h = 0;
+    /* An impossible clock time (25:99) is consumed but never stored —
+       the task keeps its words and simply has no time (PACE-010). */
+    time = (h <= 23 && mi <= 59) ? pad(h) + ":" + pad(mi) : null;
+    s = s.replace(tm[0], " ");
+  } else if (/\bnoon\b/i.test(s)) { time = "12:00"; s = s.replace(/\b(?:at\s+)?noon\b/i, " "); }
+  else if (/\bin the morning\b/i.test(s)) { time = "09:00"; s = s.replace(/\bin the morning\b/i, " "); }
+  else if (/\bin the afternoon\b/i.test(s)) { time = "14:00"; s = s.replace(/\bin the afternoon\b/i, " "); }
+  else if (/\bin the evening\b/i.test(s)) { time = "19:00"; s = s.replace(/\bin the evening\b/i, " "); }
+
+  var durationMin = null, um;
+  if ((um = s.match(/\bfor (\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?)\b/i))) {
+    durationMin = /h/i.test(um[2]) ? Math.round(parseFloat(um[1]) * 60) : Math.round(parseFloat(um[1]));
+    s = s.replace(um[0], " ");
+  }
+  var title = s.replace(/\s+/g, " ").trim().replace(/^[\s,.\-]+|[\s,.\-]+$/g, "");
+  /* A one-letter title is a real title ("X at 9am") — only wordless
+     debris is refused, never a letter or a digit (PACE-015). */
+  if (!/[a-z0-9]/i.test(title)) return null;
+  title = title.charAt(0).toUpperCase() + title.slice(1);
+  if (!durationMin) durationMin = estimateDuration(title);
+  var cat = categoryFor(title);
+  var essential = priority >= 3 || /\b(must|deadline|due|appointment|pick up|pickup|flight|doctor|dentist)\b/i.test(title);
+  date = realDate(date);
+  return {
+    title: title, date: date, time: time, durationMin: durationMin,
+    priority: priority, repeat: repeat, category: cat.id, color: cat.color,
+    essential: essential, steps: decompose(title, durationMin, false)
+  };
+}
+
+function parseDump(text, baseKey) {
+  var out = [];
+  var chunks = [];
+  String(text || "").split(/\n+/).forEach(function (line) {
+    line.split(/\s+and then\s+/i).forEach(function (part) {
+      part.split(/;\s*/).forEach(function (p) { if (p.trim()) chunks.push(p); });
+    });
+  });
+  /* A single long line with sentences becomes one task per sentence. */
+  if (chunks.length === 1 && chunks[0].length > 90 && /\.\s+[A-Z]/.test(chunks[0])) {
+    chunks = chunks[0].split(/\.\s+/).map(function (x) { return x.replace(/\.$/, ""); });
+  }
+  chunks.forEach(function (c) { var item = parseItem(c, baseKey); if (item) out.push(item); });
+  return out;
+}
+
+function sortDay(tasks) {
+  return tasks.slice().sort(function (a, b) {
+    if (a.time && b.time) return a.time < b.time ? -1 : a.time > b.time ? 1 : (b.priority - a.priority);
+    if (a.time) return -1;
+    if (b.time) return 1;
+    return (b.priority - a.priority) || (a.durationMin - b.durationMin);
+  });
+}
+
+/* The feeling adaptation. Returns the day as it should be SHOWN at a level.
+   Nothing is deleted: parked tasks are simply resting out of sight. */
+function adaptDay(tasks, level, tomorrowTasks) {
+  var sorted = sortDay(tasks.filter(function (t) { return t.status !== "done"; }));
+  var done = tasks.filter(function (t) { return t.status === "done"; });
+  var visible = [], parked = [], stretch = null, i, t;
+  if (level === "low") {
+    var ess = sorted.filter(function (x) { return x.essential; });
+    /* A task the user taught a smallest version for is part of their bare
+       minimum by definition: it stays, shrunk, instead of vanishing. */
+    var taught = sorted.filter(function (x) { return !x.essential && x.minVersion; });
+    var rest = sorted.filter(function (x) { return !x.essential && !x.minVersion; });
+    visible = ess.slice(0, 4).concat(taught).slice(0, 6);
+    if (!taught.length && visible.length < 4 && rest.length) {
+      var tiny = rest.slice().sort(function (a, b) { return a.durationMin - b.durationMin; })[0];
+      visible.push(tiny);
+      rest = rest.filter(function (x) { return x !== tiny; });
+    }
+    parked = sorted.filter(function (x) { return visible.indexOf(x) === -1; });
+  } else if (level === "full") {
+    visible = sorted;
+    if (tomorrowTasks && tomorrowTasks.length) {
+      var tt = sortDay(tomorrowTasks.filter(function (x) { return x.status !== "done" && !x.essential; }));
+      stretch = tt[0] || null;
+    }
+  } else { /* steady */
+    visible = sorted.slice(0, 6);
+    parked = sorted.slice(6);
+  }
+  visible = visible.map(function (x) {
+    var copy = {}; for (var k in x) copy[k] = x[k];
+    copy.displayTitle = x.title;
+    copy.shrunk = false;
+    if (level === "low" && x.minVersion) { copy.displayTitle = x.minVersion; copy.shrunk = true; }
+    if (level === "full" && x.fullVersion) { copy.displayTitle = x.fullVersion; }
+    return copy;
+  });
+  return { visible: visible, parked: parked, done: done, stretch: stretch };
+}
+
+/* Progress is scored against the ADAPTED plan, never the full list. */
+function dayScore(adapted) {
+  var total = adapted.visible.length + adapted.done.length;
+  var doneCount = adapted.done.length;
+  return { done: doneCount, total: total, pct: total ? Math.round((doneCount / total) * 100) : 100 };
+}
+
+function nextStepText(task) {
+  if (task.steps && task.steps.length) {
+    for (var i = 0; i < task.steps.length; i++) if (!task.steps[i].done) return task.steps[i].text;
+  }
+  return task.title;
+}
+
+function digestText(visible) {
+  if (!visible.length) return tr("Nothing left showing today. The rest is parked, safe.");
+  var quickest = visible.slice().sort(function (a, b) { return a.durationMin - b.durationMin; })[0];
+  return tr(visible.length === 1 ? "{n} small thing left today. Quickest: {title} ({min} min)." : "{n} small things left today. Quickest: {title} ({min} min).", { n: visible.length, title: quickest.title, min: quickest.durationMin });
+}
+
+/* The habit icons a user can pick from (keys into the app's SVG sprite). */
+var HABIT_ICONS = ["drop", "sun", "moon", "heart", "book", "coffee", "music", "star", "zap", "smile", "wind", "activity"];
+
+/* Streak maths for Habits. days maps "YYYY-MM-DD" -> true. The current streak
+   counts back from today, or from yesterday if today is not ticked yet (the
+   day is not over, so the run is still alive). last7 is oldest first. */
+function streakInfo(days, today) {
+  days = days || {};
+  var last7 = [];
+  for (var i = 6; i >= 0; i--) { var k = addDays(today, -i); last7.push({ key: k, done: !!days[k] }); }
+  var cur = 0;
+  var k2 = days[today] ? today : addDays(today, -1);
+  while (days[k2]) { cur++; k2 = addDays(k2, -1); }
+  return { current: cur, last7: last7 };
+}
+
+var api = {
+  pad: pad, toKey: toKey, parseKey: parseKey, addDays: addDays, todayKey: todayKey,
+  toMin: toMin, toHHMM: toHHMM, nudgeTime: nudgeTime,
+  categoryFor: categoryFor, estimateDuration: estimateDuration,
+  isBig: isBig, decompose: decompose, parseItem: parseItem, parseDump: parseDump,
+  sortDay: sortDay, adaptDay: adaptDay, dayScore: dayScore,
+  nextStepText: nextStepText, digestText: digestText, CATEGORIES: CATEGORIES,
+  HABIT_ICONS: HABIT_ICONS, streakInfo: streakInfo
+};
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+root.CalmLogic = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
 /* Pace web/native state bridge. Loaded after the mockup's k.js layer. */
 (function (host, make) {
   var api = make();
@@ -1354,19 +1701,45 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
     var d = keyDate(key);
     return d ? d.getDay() : -1;
   }
-  function matchesRepeat(task, key) {
-    var base = String(task.date || "");
-    var rule = String(task.repeat || "").toLowerCase().trim();
-    if (!rule) return key === base;
-    if (key < base) return false;
-    var wd = weekDay(key), baseWd = weekDay(base);
-    if (rule === "every day" || rule === "daily") return true;
-    if (rule === "every weekday" || rule === "weekdays") return wd >= 1 && wd <= 5;
-    if (rule === "every weekend" || rule === "weekends") return wd === 0 || wd === 6;
-    if (rule === "every week" || rule === "weekly") return wd === baseWd;
+  function repeatCore(rule, base, key) {
+    var parts = rule.split(";"), head = parts.shift().trim(), every = /^every\s+(\d+)\s+(days?|weeks?|months?)$/.exec(head);
+    var selected = null, wd = weekDay(key), baseWd = weekDay(base), baseDay = keyDate(base), targetDay = keyDate(key);
+    var dayDiff = (Date.UTC(targetDay.getFullYear(), targetDay.getMonth(), targetDay.getDate()) - Date.UTC(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate())) / 86400000;
+    parts.forEach(function (part) {
+      var m = /^days\s*:\s*([0-7](?:\s*,\s*[0-7])*)$/.exec(part.trim());
+      if (m) selected = m[1].split(",").map(Number);
+    });
+    if (every) {
+      var interval = Math.max(1, Number(every[1]) || 1), unit = every[2].replace(/s$/, "");
+      if (unit === "day") return dayDiff >= 0 && dayDiff % interval === 0;
+      if (unit === "week") {
+        var baseDate = keyDate(base), targetDate = keyDate(key);
+        var baseMonday = new Date(baseDate); baseMonday.setDate(baseMonday.getDate() - ((baseMonday.getDay() + 6) % 7));
+        var targetMonday = new Date(targetDate); targetMonday.setDate(targetMonday.getDate() - ((targetMonday.getDay() + 6) % 7));
+        var weekDiff = Math.round((Date.UTC(targetMonday.getFullYear(), targetMonday.getMonth(), targetMonday.getDate()) - Date.UTC(baseMonday.getFullYear(), baseMonday.getMonth(), baseMonday.getDate())) / 604800000);
+        if (weekDiff < 0 || weekDiff % interval !== 0) return false;
+        var value = selected ? (selected.indexOf(0) >= 0 ? wd : (wd === 0 ? 7 : wd)) : wd;
+        return selected ? selected.indexOf(value) >= 0 : wd === baseWd;
+      }
+      if (unit === "month") {
+        var a = keyDate(base), b = keyDate(key);
+        var monthDiff = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+        if (monthDiff < 0 || monthDiff % interval !== 0) return false;
+        var targetDay = Math.min(a.getDate(), new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate());
+        return b.getDate() === targetDay;
+      }
+    }
+    if (head === "every day" || head === "daily") return true;
+    if (head === "every weekday" || head === "weekdays") return wd >= 1 && wd <= 5;
+    if (head === "every weekend" || head === "weekends") return wd === 0 || wd === 6;
+    if (head === "every week" || head === "weekly") return wd === baseWd;
+    if (head === "every month" || head === "monthly") {
+      var baseDate = keyDate(base), targetDate = keyDate(key);
+      return targetDate.getDate() === Math.min(baseDate.getDate(), new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0).getDate());
+    }
     var named = WEEK[wd];
-    if (rule === "every " + String(named).toLowerCase()) return true;
-    var days = /^days\s*:\s*([0-7](?:\s*,\s*[0-7])*)$/.exec(rule);
+    if (head === "every " + String(named).toLowerCase()) return true;
+    var days = /^days\s*:\s*([0-7](?:\s*,\s*[0-7])*)$/.exec(head);
     if (days) {
       var picks = days[1].split(",").map(Number);
       // A zero means JavaScript weekday numbering; otherwise use ISO weekday numbering.
@@ -1374,6 +1747,29 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
       return picks.indexOf(value) >= 0;
     }
     return false;
+  }
+  function matchesRepeat(task, key) {
+    var base = String(task.date || "");
+    var rule = String(task.repeat || "").toLowerCase().trim();
+    if (!rule) return key === base;
+    if (!keyDate(base) || !keyDate(key) || key < base) return false;
+    var parts = rule.split(";"), until = null, count = null;
+    parts.slice(1).forEach(function (part) {
+      var m = /^until=(\d{4}-\d{2}-\d{2})$/.exec(part.trim());
+      if (m) until = m[1];
+      m = /^count=(\d+)$/.exec(part.trim());
+      if (m) count = Math.max(1, Number(m[1]));
+    });
+    if (until && key > until) return false;
+    if (!repeatCore(rule, base, key)) return false;
+    if (count == null) return true;
+    var occurrences = 0, day = base;
+    while (day <= key) {
+      if (repeatCore(rule, base, day) && ++occurrences > count) return false;
+      if (day === key) break;
+      day = addDays(day, 1);
+    }
+    return occurrences > 0 && occurrences <= count;
   }
   function isDone(task, key) {
     if (task.repeat) return arr(task.doneDates).indexOf(key) >= 0 || task.status === "done";
@@ -1387,7 +1783,8 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
       g: 0, tier: Number(task.priority) || 1, c: task.color || COLORS[0],
       small: task.minVersion || "Just start it", goal: task.goalId || undefined,
       fixed: task.time ? 1 : 0, parked: task.status === "parked" ? 1 : 0,
-      repeat: task.repeat || null, instanceDate: key,
+      category: task.category || null, essential: !!task.essential,
+      repeat: task.repeat || null, remind: Array.isArray(task.remind) ? clone(task.remind) : [], instanceDate: key,
       _nativeDate: task.date, _nativeRepeat: task.repeat || null,
       _native: true,
     };
@@ -1496,10 +1893,11 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
   function mockDone(S, id) { return !!(S.done && Object.prototype.hasOwnProperty.call(S.done, id)); }
   function makeTask(item, dayKey, done) {
     var task = {
-      id: String(item.id || makeId("task")), title: String(item.t || ""), date: dayKey,
+      id: String(item.id || makeId("task")), title: String(item.t || ""), date: item.day || dayKey,
       time: clock(item.at), durationMin: Math.max(1, Number(item.m) || 25),
       status: done ? "done" : "todo", priority: Number(item.tier) || 0,
-      icon: item.ic || "flag", color: item.c || COLORS[0], essential: !!item.essential,
+      icon: item.ic || "flag", color: item.c || COLORS[0], category: item.category || null, essential: !!item.essential,
+      remind: Array.isArray(item.remind) ? clone(item.remind) : [5],
       steps: item.small ? [String(item.small)] : [], skipDates: [], doneDates: [],
     };
     if (item.goal) task.goalId = String(item.goal);
@@ -1572,6 +1970,10 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
     if (Number(current.at) !== Number(previous.at)) nativeTask.time = clock(current.at);
     if (current.ic !== previous.ic) nativeTask.icon = current.ic || "flag";
     if (current.c !== previous.c) nativeTask.color = current.c || COLORS[0];
+    if (current.category !== previous.category) nativeTask.category = current.category || null;
+    if (current.repeat !== previous.repeat) nativeTask.repeat = current.repeat || null;
+    if (!equal(current.remind, previous.remind)) nativeTask.remind = Array.isArray(current.remind) ? clone(current.remind) : [];
+    if (current.essential !== previous.essential) nativeTask.essential = !!current.essential;
     if (current.small !== previous.small) nativeTask.minVersion = current.small || "";
     if (current.g !== previous.g) nativeTask.fullVersion = current.g || "";
     if (current.goal !== previous.goal) nativeTask.goalId = current.goal || null;
@@ -1592,9 +1994,9 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
       var index = nativeTasks.findIndex(function (t) { return t && String(t.id) === id; });
       if (!previous || index < 0) {
         if (index >= 0) return;
-        var added = makeTask(item, today, mockDone(S, id));
+        var added = makeTask(item, item.day || today, mockDone(S, id));
         nativeTasks.push(added);
-        item._native = true; item._nativeDate = today;
+        item._native = true; item._nativeDate = added.date;
         return;
       }
       var nativeTask = nativeTasks[index];
@@ -1973,6 +2375,932 @@ function mathCard(guess){const f=S.rt||1.4,pl=Math.round(guess*f/5)*5,z=sizes(gu
     syncNow: flush,
   };
 });
+
+/* Calendar v2: category-aware views, day filters, and touch/desktop task moves. */
+const PACE_CATEGORIES = [
+  { id: 'health', label: 'Health', color: '#E86F6F', words: ['doctor','dentist','medicine','meds','medication','tablet','gym','walk','run','yoga','therapist','physio','vet','appointment'] },
+  { id: 'family', label: 'Family', color: '#F2A04B', words: ['mum','mom','dad','kids','family','birthday','school','pick up','pickup','visit','friend'] },
+  { id: 'work', label: 'Work', color: '#5B6BD5', words: ['work','meeting','email','reply','report','client','boss','presentation','spreadsheet','call the office','team'] },
+  { id: 'home', label: 'Home', color: '#35704E', words: ['clean','tidy','wash','laundry','kitchen','bedroom','bins','garden','cook','dishes','vacuum','mop'] },
+  { id: 'money', label: 'Money', color: '#C9920E', words: ['pay','bill','invoice','bank','tax','rent','budget','quote','price','refund','electricity'] },
+  { id: 'errands', label: 'Errands', color: '#20A39E', words: ['shop','groceries','buy','post office','pharmacy','petrol','fuel','drop off','collect','parcel'] },
+  { id: 'rest', label: 'Rest', color: '#8E7CC3', words: ['rest','nap','read','bath','breathe','meditate','break','sit outside','wind down'] },
+  { id: 'other', label: 'Other', color: '#7A8699', words: [] },
+];
+const PACE_REPEAT_FILTERS = [
+  ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['custom', 'Custom'], ['all', 'All']
+];
+
+function paceCategoryForTitle(title) {
+  const text = ' ' + String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  for (const category of PACE_CATEGORIES) {
+    if (category.id === 'other') continue;
+    if (category.words.some(word => {
+      const term = word.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const plural = term.endsWith('y') ? term.slice(0, -1) + 'ies' : term + 's';
+      return text.includes(' ' + term + ' ') || text.includes(' ' + plural + ' ');
+    })) return category;
+  }
+  return PACE_CATEGORIES[PACE_CATEGORIES.length - 1];
+}
+function paceCategoryForTask(task) {
+  const rawId = String(task && task.category || '').toLowerCase();
+  const id = rawId === 'general' ? 'other' : rawId;
+  const byId = PACE_CATEGORIES.find(item => item.id === id);
+  if (byId) return byId;
+  const guessed = paceCategoryForTitle(task && (task.t || task.title));
+  if (guessed.id !== 'other') return guessed;
+  const color = String(task && (task.c || task.color) || '').toLowerCase();
+  const byColor = PACE_CATEGORIES.find(item => item.color.toLowerCase() === color);
+  return byColor || guessed;
+}
+function paceSetCategoryOn(task, categoryId) {
+  if (!task) return;
+  const category = PACE_CATEGORIES.find(item => item.id === categoryId) || PACE_CATEGORIES[PACE_CATEGORIES.length - 1];
+  task.category = category.id;
+  task.c = category.color;
+  if (Object.prototype.hasOwnProperty.call(task, 'color')) task.color = category.color;
+}
+function paceEnsureCategories() {
+  let changed = false;
+  const assign = task => {
+    if (!task) return;
+    const category = paceCategoryForTask(task);
+    if (task.category !== category.id || task.c !== category.color) changed = true;
+    task.category = category.id;
+    task.c = category.color;
+    if (Object.prototype.hasOwnProperty.call(task, 'color')) task.color = category.color;
+  };
+  (S.tasks || []).forEach(assign);
+  if (S.cal && typeof S.cal === 'object') Object.keys(S.cal).forEach(key => {
+    if (Array.isArray(S.cal[key])) S.cal[key].forEach(assign);
+  });
+  if (changed) save();
+}
+function paceTaskCategoryMarkup(task, dateKey) {
+  const active = paceCategoryForTask(task).id;
+  return `<div class="pace-category-pick"><div class="eyebrow">Category</div><div class="pace-cal-chips">${PACE_CATEGORIES.map(category => `<button class="pace-cal-chip ${active === category.id ? 'is-on' : ''}" style="--chip-color:${category.color}" data-pick-category="${category.id}" data-pick-task="${paceEsc(task.id || task.taskId || '')}" data-pick-date="${dateKey || ''}"><i></i>${category.label}</button>`).join('')}</div></div>`;
+}
+function paceEsc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+function paceYearFor(key) { return (calDateFromKey(key) || new Date()).getFullYear(); }
+function paceRepeatRule(task) { return String(task && (task.repeat || task._nativeRepeat) || '').toLowerCase().trim(); }
+function paceBaseDate(task) { return String(task && (task.date || task._nativeDate || task.instanceDate) || calTodayKey()); }
+function paceRepeatKind(task) {
+  const rule = paceRepeatRule(task);
+  if (!rule) return 'once';
+  if (rule === 'daily' || rule === 'every day' || rule === 'weekdays' || rule === 'every weekday' || rule === 'weekends' || rule === 'every weekend') return rule.includes('weekday') || rule.includes('weekend') ? 'weekly' : 'daily';
+  if (rule === 'weekly' || rule === 'every week' || /^every (sun|mon|tue|wed|thu|fri|sat)(day)?$/.test(rule) || /^days\s*:/.test(rule)) return 'weekly';
+  if (rule === 'monthly' || rule === 'every month') return 'monthly';
+  if (/^every\s+\d+\s+(day|days)$/.test(rule)) return /^every\s+1\s+day$/.test(rule) ? 'daily' : 'custom';
+  if (/^every\s+\d+\s+weeks?$/.test(rule)) return /^every\s+1\s+week$/.test(rule) ? 'weekly' : 'custom';
+  if (/^every\s+\d+\s+months?$/.test(rule)) return /^every\s+1\s+month$/.test(rule) ? 'monthly' : 'custom';
+  return 'custom';
+}
+function paceRepeatMatches(task, key) {
+  const rule = paceRepeatRule(task), base = paceBaseDate(task);
+  if (!rule) return key === base;
+  if (key < base) return false;
+  if (task && Array.isArray(task.skipDates) && task.skipDates.includes(key)) return false;
+  if (window.PaceData && typeof PaceData.repeatMatches === 'function') {
+    const input = Object.assign({}, task, { date: base, repeat: task.repeat || task._nativeRepeat || null });
+    try { if (PaceData.repeatMatches(input, key)) return true; } catch (_) {}
+  }
+  if (rule === 'daily' || rule === 'every day') return true;
+  if (rule === 'weekdays' || rule === 'every weekday') { const day = calDateFromKey(key).getDay(); return day > 0 && day < 6; }
+  if (rule === 'weekends' || rule === 'every weekend') { const day = calDateFromKey(key).getDay(); return day === 0 || day === 6; }
+  if (rule === 'weekly' || rule === 'every week') return calDateFromKey(key).getDay() === calDateFromKey(base).getDay();
+  if (rule === 'monthly' || rule === 'every month') return calDateFromKey(key).getDate() === calDateFromKey(base).getDate();
+  const every = /^every\s+(\d+)\s+(days?|weeks?|months?)(?:;|$)/.exec(rule);
+  if (every) {
+    const n = Math.max(1, +every[1]), unit = every[2], a = calDateFromKey(base), b = calDateFromKey(key);
+    if (unit.startsWith('day')) return calDayOffset(key, base) % n === 0;
+    if (unit.startsWith('week')) return Math.floor(calDayOffset(key, base) / 7) % n === 0 && a.getDay() === b.getDay();
+    return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() >= 0 && ((b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()) % n === 0 && b.getDate() === a.getDate();
+  }
+  const days = /^days\s*:\s*([0-7](?:\s*,\s*[0-7])*)/.exec(rule);
+  if (days) { const day = calDateFromKey(key).getDay(), picks = days[1].split(',').map(Number); return picks.includes(day) || picks.includes(day || 7); }
+  return false;
+}
+function paceRawTasksForDay(key) {
+  const today = calTodayKey(), out = [], seen = new Set();
+  const add = (raw, origin, index) => {
+    if (!raw) return;
+    const rule = paceRepeatRule(raw), base = paceBaseDate(raw);
+    if (rule ? !paceRepeatMatches(raw, key) : base !== key) return;
+    const id = String(raw.id || raw.taskId || `${origin}-${index}`), instanceId = `${id}@${key}`;
+    if (seen.has(instanceId)) return;
+    seen.add(instanceId);
+    const category = paceCategoryForTask(raw);
+    out.push(Object.assign({}, raw, {
+      id, taskId: String(raw.taskId || id), instanceId, date: key,
+      t: String(raw.t || raw.title || ''), ic: raw.ic || raw.icon || 'flag',
+      at: Number(raw.at) || 0, m: Number(raw.m || raw.durationMin) || 25,
+      c: category.color, category: category.id,
+      done: !!raw.done, repeat: rule ? (raw.repeat || raw._nativeRepeat) : null,
+      _origin: origin, _originIndex: index, _isRepeat: !!rule,
+    }));
+  };
+  (Array.isArray(S.tasks) ? S.tasks : []).forEach((task, index) => add(task, 'tasks', index));
+  const stored = S.cal && Array.isArray(S.cal[key]) ? S.cal[key] : null;
+  if (stored) stored.forEach((task, index) => {
+    const id = String(task && (task.id || task.taskId) || `${key}-${index}`);
+    const taskId = String(task && task.taskId || id);
+    if (seen.has(`${taskId}@${key}`)) return;
+    const category = paceCategoryForTask(task);
+    seen.add(`${taskId}@${key}`);
+    out.push(Object.assign({}, task, {
+      id, taskId, instanceId: String(task.instanceId || `${id}@${key}`), date: key,
+      t: String(task.t || task.title || ''), ic: task.ic || task.icon || 'flag',
+      at: Number(task.at) || 0, m: Number(task.m || task.durationMin) || 25,
+      c: category.color, category: category.id, done: !!task.done,
+      repeat: task.repeat || null, _origin: 'cal', _originIndex: index,
+    }));
+  });
+  if (!out.length && key !== today && !(S.cal && Object.prototype.hasOwnProperty.call(S.cal, key))) {
+    const offset = calDayOffset(key);
+    EV.filter(event => event[0] === offset).forEach((event, index) => {
+      const raw = { id: `demo-${offset}-${index}`, t: event[1], ic: event[5], at: event[2], m: event[3], c: event[4], fixed: 1, demo: 1 };
+      const category = paceCategoryForTask(raw);
+      out.push(Object.assign(raw, { taskId: raw.id, instanceId: `${raw.id}@${key}`, date: key, category: category.id, c: category.color, done: false, _origin: 'demo', _originIndex: index }));
+    });
+  }
+  const explicitOrder = S.calOrder && S.calOrder[key] || {};
+  out.forEach(item => {
+    const storedOrder = explicitOrder[item.taskId] ?? item.dayOrder;
+    if (Number.isFinite(Number(storedOrder))) item.dayOrder = Number(storedOrder);
+  });
+  return out.map((item, index) => Object.assign(item, { _stableIndex: index })).sort((a, b) => {
+    const ao = Number.isFinite(Number(a.dayOrder)), bo = Number.isFinite(Number(b.dayOrder));
+    if (ao && bo && Number(a.dayOrder) !== Number(b.dayOrder)) return Number(a.dayOrder) - Number(b.dayOrder);
+    if (ao !== bo) return ao ? -1 : 1;
+    if (a.at && b.at && a.at !== b.at) return a.at - b.at;
+    if (a.at && !b.at) return -1;
+    if (!a.at && b.at) return 1;
+    return a._stableIndex - b._stableIndex;
+  });
+}
+function paceVisibleTasksForDay(key) {
+  const categoryFilter = S.calCategoryFilter || 'all', repeatFilter = S.calRepeatFilter || 'daily';
+  return paceRawTasksForDay(key).filter(task => {
+    if (categoryFilter !== 'all' && task.category !== categoryFilter) return false;
+    const kind = paceRepeatKind(task);
+    if (repeatFilter === 'all') return true;
+    if (repeatFilter === 'daily') return kind === 'daily' || (!task._isRepeat && paceBaseDate(task) === key);
+    if (repeatFilter === 'weekly') return kind === 'weekly';
+    if (repeatFilter === 'monthly') return kind === 'monthly';
+    return kind === 'custom';
+  });
+}
+function calTasksOn(dateKey) { return paceRawTasksForDay(calDateKey(dateKey)); }
+function ticker() {
+  const base = calWeekStartKey(S.sel), days = Array.from({ length: 7 }, (_, index) => calKeyOffset(index, base));
+  return `<div class="row" style="justify-content:space-between;padding:6px 0 4px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin-top:10px">${days.map(key => {
+    const date = calDateFromKey(key), today = key === calTodayKey(), dots = paceVisibleDots(key);
+    return `<button ${paceDateDropAttrs(key)} style="width:46px;text-align:center"><div style="font:700 11px var(--fu);color:var(--ink3)">${DOW[(date.getDay() + 6) % 7]}</div><div style="margin:4px auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 18px var(--fu);${key === S.sel ? 'background:var(--ink);color:var(--bg)' : today ? 'box-shadow:inset 0 0 0 2px var(--accent)' : ''}">${date.getDate()}</div><div style="display:flex;justify-content:center;gap:3px;height:6px">${dots.map(color => `<i style="width:6px;height:5px;border-radius:3px;background:${color}"></i>`).join('')}</div></button>`;
+  }).join('')}</div>`;
+}
+function dayEv(dateKey, p) {
+  const key = calDateKey(dateKey);
+  if (key === calTodayKey()) {
+    const planById = new Map(((p && p.items) || []).map(task => [String(task.id), task]));
+    return paceRawTasksForDay(key).map(task => {
+      const planned = planById.get(String(task.taskId));
+      const start = planned ? Number(planned.start) : Number(task.at) || 0;
+      const mins = planned ? Number(planned.mins) : Number(task.m) || 25;
+      return Object.assign({}, task, { start, mins, end: start + mins, today: true, done: !!S.done[task.taskId] || !!task.done, fixed: !!task.fixed });
+    });
+  }
+  return paceRawTasksForDay(key).map(task => {
+    const start = Number(task.at) || 0, mins = Number(task.m) || 25;
+    return Object.assign({}, task, { start, mins, end: start + mins, today: false, done: !!task.done, fixed: !!task.fixed });
+  });
+}
+function calDotsFor(key) { return [...new Set(paceVisibleTasksForDay(calDateKey(key)).map(task => task.c))].slice(0, 4); }
+function calTitle() {
+  const date = calDateFromKey(S.sel) || new Date();
+  if (S.view === 'allyears') return 'All years';
+  if (S.view === 'year') return String(date.getFullYear());
+  if (S.view === 'day') return `${DAYN[date.getDay()]}, ${date.getDate()} ${MONTHN[date.getMonth()]} ${date.getFullYear()}`;
+  if (S.view === 'week') return `Week of ${calDateLabel(calWeekStartKey(S.sel), false, true)}`;
+  return `${MONTHN[date.getMonth()]} ${date.getFullYear()}`;
+}
+function calMove(delta) {
+  const date = calDateFromKey(S.sel) || new Date(), day = date.getDate();
+  if (S.view === 'day') date.setDate(date.getDate() + delta);
+  else if (S.view === 'week') date.setDate(date.getDate() + delta * 7);
+  else {
+    date.setDate(1);
+    if (S.view === 'year' || S.view === 'allyears') date.setFullYear(date.getFullYear() + delta);
+    else date.setMonth(date.getMonth() + delta);
+    date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+  }
+  S.sel = calDateKey(date); save(); render();
+}
+function calToday() { S.sel = calTodayKey(); S.view = 'day'; S.autoscroll = 1; save(); render(); }
+function calSelectDay(key) {
+  S.sel = calDateKey(key); S.view = 'day';
+  const now = _eRealNow();
+  S.autoscroll = calDayOffset(S.sel) === 0 && now >= 420 && now <= 1290 ? 1 : 0;
+  save(); render();
+}
+function paceSetView(view) { S.view = view; save(); render(); }
+function paceChooseYear(year) {
+  const old = calDateFromKey(S.sel) || new Date(), month = old.getMonth(), day = Math.min(old.getDate(), new Date(year, month + 1, 0).getDate());
+  S.sel = calDateKey(new Date(year, month, day)); S.view = 'year'; save(); render();
+}
+function paceVisibleDots(key) {
+  return paceVisibleTasksForDay(key).map(task => task.c).filter((color, index, all) => all.indexOf(color) === index).slice(0, 4);
+}
+function paceDateDropAttrs(key) { return `data-pace-date="${paceEsc(key)}" data-date="${paceEsc(key)}"`; }
+function paceDateCell(key, day, extraClass) {
+  const selected = key === calDateKey(S.sel), today = key === calTodayKey(), dots = paceVisibleDots(key), count = paceVisibleTasksForDay(key).length;
+  return `<button class="pace-cal-date ${extraClass || ''} ${selected ? 'is-selected' : ''} ${today ? 'is-today' : ''}" ${paceDateDropAttrs(key)} aria-label="${paceEsc(calDateLabel(key, false, true))}"><span class="pace-cal-daynum">${day}</span><span class="pace-cal-dots">${dots.map(color => `<i style="--dot-color:${color}"></i>`).join('')}</span>${count > 3 ? `<small>${count} tasks</small>` : ''}</button>`;
+}
+function paceMonthGrid(year, month, mini) {
+  const first = new Date(year, month, 1), offset = first.getDay(), total = new Date(year, month + 1, 0).getDate(), cells = Math.ceil((offset + total) / 7) * 7;
+  const weekheads = mini ? '' : `<div class="pace-cal-weekheads">${['S','M','T','W','T','F','S'].map(day => `<span>${day}</span>`).join('')}</div>`;
+  let days = '';
+  for (let index = 0; index < cells; index++) {
+    const day = index - offset + 1;
+    if (day < 1 || day > total) { days += '<span class="pace-cal-blank"></span>'; continue; }
+    const key = calDateKey(new Date(year, month, day));
+    days += paceDateCell(key, day, mini ? 'is-mini' : '');
+  }
+  return `${weekheads}<div class="pace-cal-month-days ${mini ? 'is-mini' : ''}">${days}</div>`;
+}
+function paceYearGrid() {
+  const year = paceYearFor(S.sel), selected = calDateFromKey(S.sel) || new Date();
+  return `<div class="pace-year-grid">${MONTHN.map((month, index) => `<section class="pace-mini-month"><button class="pace-mini-title" data-month="${index}" data-year="${year}">${month}</button>${paceMonthGrid(year, index, true)}</section>`).join('')}</div>`;
+}
+function paceWeekGrid() {
+  const base = calWeekStartKey(S.sel), days = Array.from({ length: 7 }, (_, index) => calKeyOffset(index, base));
+  return `<div class="pace-week-grid">${days.map(key => {
+    const date = calDateFromKey(key), tasks = paceVisibleTasksForDay(key);
+    return `<section class="pace-week-day" ${paceDateDropAttrs(key)}><button class="pace-week-date" data-pace-date="${key}"><span>${DOW[date.getDay() === 0 ? 6 : date.getDay() - 1]}</span><b>${date.getDate()}</b></button>${tasks.slice(0, 3).map(task => `<div class="pace-week-event" style="--task-color:${task.c}"><i></i>${paceEsc(task.t)}</div>`).join('')}${tasks.length > 3 ? `<small>+${tasks.length - 3}</small>` : ''}</section>`;
+  }).join('')}</div>`;
+}
+function paceAllYears() {
+  const current = new Date().getFullYear(), selected = paceYearFor(S.sel), years = Array.from({ length: 9 }, (_, index) => current - 3 + index);
+  return `<div class="pace-years-strip">${years.map(year => `<button class="pace-year-pill ${year === selected ? 'is-on' : ''}" data-pace-year="${year}">${year}</button>`).join('')}</div><p class="sub pace-years-hint">Choose a year to see its days.</p>`;
+}
+function paceRepeatChips() {
+  const active = S.calRepeatFilter || 'daily';
+  return `<div class="pace-filter-group"><div class="pace-filter-label">Show</div><div class="pace-cal-chips">${PACE_REPEAT_FILTERS.map(([id, label]) => `<button class="pace-cal-chip ${active === id ? 'is-on' : ''}" data-repeat-filter="${id}">${label}</button>`).join('')}</div></div>`;
+}
+function paceCategoryChips() {
+  const active = S.calCategoryFilter || 'all';
+  return `<div class="pace-filter-group"><div class="pace-filter-label">Category</div><div class="pace-cal-chips"><button class="pace-cal-chip ${active === 'all' ? 'is-on' : ''}" data-category-filter="all">All</button>${PACE_CATEGORIES.filter(category => category.id !== 'other').map(category => `<button class="pace-cal-chip ${active === category.id ? 'is-on' : ''}" data-category-filter="${category.id}" style="--chip-color:${category.color}"><i></i>${category.label}</button>`).join('')}</div></div>`;
+}
+function paceTaskRow(task, key, index) {
+  const time = Number(task.at) > 0 ? sm(Number(task.at)) : 'Any time';
+  const category = PACE_CATEGORIES.find(item => item.id === task.category) || PACE_CATEGORIES[PACE_CATEGORIES.length - 1];
+  return `<article class="pace-task-row ${task.done ? 'is-done' : ''}" draggable="true" data-pace-task="${paceEsc(task.taskId)}" data-pace-instance="${paceEsc(task.instanceId)}" data-pace-from="${paceEsc(key)}" style="--task-color:${category.color}" aria-label="Hold to move ${paceEsc(task.t)}"><span class="pace-drag-handle" aria-hidden="true">⋮⋮</span><span class="pace-task-dot"></span><span class="pace-task-copy"><b>${paceEsc(task.t)}</b><small>${category.label}${task.repeat ? ` · ${paceEsc(task.repeat)}` : ''}</small></span><span class="pace-task-time">${paceEsc(time)}</span><span class="pace-task-length">${dur(task.m)}</span></article>`;
+}
+function paceDayList(key) {
+  const tasks = paceVisibleTasksForDay(key), date = calDateFromKey(key), title = key === calTodayKey() ? 'Today' : calDateLabel(key, false, true);
+  return `<section class="pace-day-list"><div class="pace-day-list-head"><div><h3>${title}</h3><span>Daily tasks first · hold and drag to move</span></div><span class="pace-day-count">${tasks.length}</span></div>${tasks.length ? tasks.map((task, index) => paceTaskRow(task, key, index)).join('') : `<div class="pace-empty">No tasks here yet. Empty is okay.</div>`}</section>`;
+}
+function paceCalendarBody(p) {
+  const date = calDateFromKey(S.sel) || new Date(), key = calDateKey(date), year = date.getFullYear(), month = date.getMonth();
+  let grid = '';
+  if (S.view === 'day') {
+    grid = `<div class="pace-day-timeline" ${paceDateDropAttrs(key)}>${hourGrid(key, p)}</div>`;
+  } else if (S.view === 'week') {
+    grid = paceWeekGrid();
+  } else if (S.view === 'month') {
+    grid = `<div class="pace-month-grid">${paceMonthGrid(year, month, false)}</div>`;
+  } else if (S.view === 'year') {
+    grid = paceYearGrid();
+  } else {
+    grid = paceAllYears();
+  }
+  const yearStrip = S.view === 'year' ? `<div class="pace-years-strip pace-years-strip-small">${Array.from({ length: 9 }, (_, index) => new Date().getFullYear() - 3 + index).map(value => `<button class="pace-year-pill ${value === year ? 'is-on' : ''}" data-pace-year="${value}">${value}</button>`).join('')}</div>` : '';
+  return `<div class="pace-calendar-body">${yearStrip}${grid}${paceCategoryChips()}${paceRepeatChips()}${paceDayList(key)}</div>`;
+}
+function paceRebuildTaskSheet(taskId, dateKey) {
+  const raw = (S.tasks || []).find(item => String(item.id) === String(taskId));
+  const stored = S.cal && Array.isArray(S.cal[dateKey]) ? S.cal[dateKey].find(item => String(item.id || item.taskId) === String(taskId)) : null;
+  const task = raw || stored;
+  if (!task) return;
+  const category = paceCategoryForTask(task);
+  task.category = category.id;
+  task.c = category.color;
+  if (raw) { closeSheets(); taskSheet(raw.id); return; }
+  sheet(`<div class="eyebrow">${paceEsc(calDateLabel(dateKey, false, true))}</div><h2>${paceEsc(task.t || task.title || '')}</h2>${paceTaskCategoryMarkup(task, dateKey)}<button class="btn mt2" onclick="closeSheets()">Done</button>`);
+}
+function paceApplyCategory(taskId, categoryId, dateKey) {
+  const task = (S.tasks || []).find(item => String(item.id) === String(taskId));
+  let changed = false;
+  if (task) { paceSetCategoryOn(task, categoryId); changed = true; }
+  const rows = S.cal && Array.isArray(S.cal[dateKey]) ? S.cal[dateKey] : [];
+  rows.forEach(item => {
+    if (String(item.id || item.taskId) === String(taskId)) { paceSetCategoryOn(item, categoryId); changed = true; }
+  });
+  if (!changed) return;
+  save(); closeSheets(); render();
+}
+function paceFindDayRecord(taskId, dateKey) {
+  const task = (S.tasks || []).find(item => String(item.id) === String(taskId));
+  if (task && (paceRepeatRule(task) ? paceRepeatMatches(task, dateKey) : paceBaseDate(task) === dateKey)) return task;
+  const rows = S.cal && Array.isArray(S.cal[dateKey]) ? S.cal[dateKey] : [];
+  return rows.find(item => String(item.taskId || item.id) === String(taskId)) || null;
+}
+function paceStoreRow(item, dateKey, order) {
+  const category = PACE_CATEGORIES.find(entry => entry.id === item.category) || paceCategoryForTask(item);
+  return {
+    id: item.id, taskId: item.taskId || item.id, instanceId: item.instanceId || `${item.id}@${dateKey}`,
+    t: item.t || item.title || '', title: item.title || item.t || '', ic: item.ic || item.icon || 'flag',
+    at: Number(item.at) || 0, m: Number(item.m || item.durationMin) || 25,
+    c: category.color, color: category.color, category: category.id, repeat: item.repeat || null,
+    date: dateKey, done: !!item.done, fixed: !!item.fixed, dayOrder: order,
+    skipDates: Array.isArray(item.skipDates) ? item.skipDates.slice() : [],
+  };
+}
+function paceSetOrder(dateKey, instanceOrder) {
+  S.cal = S.cal && typeof S.cal === 'object' ? S.cal : {};
+  S.calOrder = S.calOrder && typeof S.calOrder === 'object' ? S.calOrder : {};
+  const all = paceRawTasksForDay(dateKey), orderMap = new Map(instanceOrder.map((id, index) => [id, index]));
+  S.calOrder[dateKey] = S.calOrder[dateKey] || {};
+  all.forEach(item => {
+    const order = orderMap.has(item.instanceId) ? orderMap.get(item.instanceId) : all.indexOf(item);
+    S.calOrder[dateKey][item.taskId] = order;
+    const raw = paceFindDayRecord(item.taskId, dateKey);
+    if (raw) raw.dayOrder = order;
+  });
+  S.cal[dateKey] = all.map((item, index) => paceStoreRow(item, dateKey, orderMap.has(item.instanceId) ? orderMap.get(item.instanceId) : index));
+  if (dateKey === calTodayKey()) {
+    const rank = new Map(instanceOrder.map((id, index) => [id.split('@')[0], index]));
+    S.tasks = (S.tasks || []).map((item, index) => Object.assign(item, { dayOrder: rank.has(String(item.id)) ? rank.get(String(item.id)) : item.dayOrder ?? instanceOrder.length + index }));
+    S.tasks.sort((a, b) => Number(a.dayOrder) - Number(b.dayOrder));
+  }
+}
+function paceRemoveCalRow(dateKey, ids) {
+  const remove = new Set(ids.filter(Boolean).map(String));
+  if (!Array.isArray(S.cal[dateKey])) return;
+  S.cal[dateKey] = S.cal[dateKey].filter(row => ![row.id, row.taskId, row.originalTaskId].some(id => remove.has(String(id || ''))));
+}
+function pacePutCalRow(dateKey, row) {
+  S.cal[dateKey] = Array.isArray(S.cal[dateKey]) ? S.cal[dateKey] : [];
+  const replace = new Set([row.id, row.taskId, row.originalTaskId].filter(Boolean).map(String));
+  S.cal[dateKey] = S.cal[dateKey].filter(existing => ![existing.id, existing.taskId, existing.originalTaskId].some(id => replace.has(String(id || ''))));
+  S.cal[dateKey].push(row);
+}
+function paceMoveTask(taskId, instanceId, fromDate, toDate) {
+  if (!taskId || !fromDate || !toDate) return;
+  if (fromDate === toDate) return;
+  const item = paceRawTasksForDay(fromDate).find(entry => entry.instanceId === instanceId) || paceRawTasksForDay(fromDate).find(entry => entry.taskId === taskId);
+  if (!item) return;
+  S.cal = S.cal && typeof S.cal === 'object' ? S.cal : {};
+  const raw = paceFindDayRecord(item.taskId, fromDate);
+  const repeated = !!(item.repeat || paceRepeatRule(raw));
+  const copy = paceStoreRow(item, toDate, 0);
+  paceRemoveCalRow(fromDate, [item.id, item.taskId]);
+  if (repeated) {
+    const source = raw || item;
+    source.skipDates = Array.isArray(source.skipDates) ? source.skipDates.slice() : [];
+    if (!source.skipDates.includes(fromDate)) source.skipDates.push(fromDate);
+    copy.id = `${item.taskId}-moved-${toDate}`;
+    copy.taskId = copy.id;
+    copy.originalTaskId = item.taskId;
+    copy.repeat = null;
+    copy.oneOff = true;
+    copy.movedFrom = fromDate;
+    copy.date = toDate;
+    pacePutCalRow(toDate, copy);
+  } else if (raw && (S.tasks || []).includes(raw)) {
+    raw.date = toDate;
+    raw._nativeDate = toDate;
+    raw.dayOrder = 0;
+    pacePutCalRow(toDate, copy);
+  } else {
+    const sourceRows = Array.isArray(S.cal[fromDate]) ? S.cal[fromDate] : paceRawTasksForDay(fromDate).map(row => paceStoreRow(row, fromDate, 0));
+    S.cal[fromDate] = sourceRows.filter(row => String(row.id || row.taskId) !== String(item.id) && String(row.taskId || row.id) !== String(item.taskId));
+    pacePutCalRow(toDate, copy);
+  }
+  if (fromDate === calTodayKey() && repeated) {
+    const basePlan = plan;
+    if (!basePlan._paceMoveWrap) {
+      const wrapped = function () {
+        const result = basePlan.apply(this, arguments);
+        const moved = new Set((S.tasks || []).filter(task => Array.isArray(task.skipDates) && task.skipDates.includes(calTodayKey())).map(task => String(task.id)));
+        result.items = (result.items || []).filter(task => !moved.has(String(task.id)));
+        return result;
+      };
+      wrapped._paceMoveWrap = true;
+      plan = wrapped;
+    }
+  }
+  save(); render(); toast('Moved to ' + calDateLabel(toDate, false, true));
+}
+function paceApplyDrop(payload, targetDate, targetInstance, after) {
+  if (!payload || !payload.taskId || !targetDate) return;
+  const from = payload.date;
+  if (from !== targetDate) { paceMoveTask(payload.taskId, payload.instanceId, from, targetDate); return; }
+  if (!targetInstance || payload.instanceId === targetInstance) return;
+  const items = paceRawTasksForDay(from), fromAt = items.findIndex(item => item.instanceId === payload.instanceId), toAt = items.findIndex(item => item.instanceId === targetInstance);
+  if (fromAt < 0 || toAt < 0) return;
+  const [moved] = items.splice(fromAt, 1);
+  let insertAt = items.findIndex(item => item.instanceId === targetInstance);
+  if (after) insertAt += 1;
+  items.splice(Math.max(0, insertAt), 0, moved);
+  paceSetOrder(from, items.map(item => item.instanceId));
+  save(); render();
+}
+
+const _paceOriginalCal = SC.cal;
+if (!S._paceCalendarV2) {
+  S.view = 'day';
+  S.sel = calTodayKey();
+  S.calRepeatFilter = 'daily';
+  S.calCategoryFilter = 'all';
+  S._paceCalendarV2 = 1;
+  save();
+}
+SC.cal = function () {
+  paceEnsureCategories();
+  let html = _paceOriginalCal();
+  html = html.replace(/<div class="seg" style="flex:1;padding:3px">[\s\S]*?<\/div>/, `<div class="seg pace-view-switch" style="flex:1;padding:3px">${[['day','Day'],['week','Week'],['month','Month'],['year','Year'],['allyears','All years']].map(([view,label]) => `<button class="${S.view === view ? 'on' : ''}" style="font-size:11px;min-height:38px" data-pace-view="${view}">${label}</button>`).join('')}</div>`);
+  return html;
+};
+viewBody = paceCalendarBody;
+
+let paceDragState = null, paceTouchTimer = null, paceTouchStart = null, paceSuppressClickUntil = 0;
+function paceClearDragStyles() {
+  document.querySelectorAll('.pace-task-row.is-dragging,.pace-drop-target').forEach(element => element.classList.remove('is-dragging','pace-drop-target'));
+}
+function paceTargetAt(x, y) {
+  const element = document.elementFromPoint(x, y);
+  return element && element.closest ? element.closest('[data-pace-date],.pace-task-row') : null;
+}
+function pacePayloadFromRow(row) {
+  return { taskId: row.dataset.paceTask, instanceId: row.dataset.paceInstance, date: row.dataset.paceFrom };
+}
+function paceBindInteractions() {
+  if (document.documentElement.dataset.paceCalendarBound) return;
+  document.documentElement.dataset.paceCalendarBound = '1';
+  document.addEventListener('click', event => {
+    if (Date.now() < paceSuppressClickUntil) { event.preventDefault(); event.stopPropagation(); return; }
+    const view = event.target.closest('[data-pace-view]');
+    if (view) { paceSetView(view.dataset.paceView); return; }
+    const year = event.target.closest('[data-pace-year]');
+    if (year) { paceChooseYear(Number(year.dataset.paceYear)); return; }
+    const categoryPick = event.target.closest('[data-pick-category]');
+    if (categoryPick) { paceApplyCategory(categoryPick.dataset.pickTask, categoryPick.dataset.pickCategory, categoryPick.dataset.pickDate); return; }
+    const categoryFilter = event.target.closest('[data-category-filter]');
+    if (categoryFilter) { S.calCategoryFilter = categoryFilter.dataset.categoryFilter; save(); render(); return; }
+    const repeatFilter = event.target.closest('[data-repeat-filter]');
+    if (repeatFilter) { S.calRepeatFilter = repeatFilter.dataset.repeatFilter; save(); render(); return; }
+    const dateCell = event.target.closest('[data-pace-date]');
+    if (dateCell) { calSelectDay(dateCell.dataset.paceDate); return; }
+    const month = event.target.closest('[data-month][data-year]');
+    if (month) { const date = new Date(Number(month.dataset.year), Number(month.dataset.month), 1); S.sel = calDateKey(date); S.view = 'month'; save(); render(); return; }
+    const taskRow = event.target.closest('.pace-task-row');
+    if (taskRow && !event.target.closest('.pace-drag-handle')) paceRebuildTaskSheet(taskRow.dataset.paceTask, taskRow.dataset.paceFrom);
+  });
+  document.addEventListener('dragstart', event => {
+    const row = event.target.closest && event.target.closest('.pace-task-row');
+    if (!row) return;
+    paceDragState = pacePayloadFromRow(row); row.classList.add('is-dragging');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', JSON.stringify(paceDragState));
+  });
+  document.addEventListener('dragover', event => {
+    const target = event.target.closest && event.target.closest('[data-pace-date],.pace-task-row');
+    if (!target) return;
+    event.preventDefault();
+    document.querySelectorAll('.pace-drop-target').forEach(element => element.classList.remove('pace-drop-target'));
+    target.classList.add('pace-drop-target');
+  });
+  document.addEventListener('drop', event => {
+    const target = event.target.closest && event.target.closest('[data-pace-date],.pace-task-row');
+    if (!target) return;
+    event.preventDefault();
+    let payload = paceDragState;
+    try { payload = JSON.parse(event.dataTransfer.getData('text/plain')) || payload; } catch (_) {}
+    if (!payload) return;
+    if (target.classList.contains('pace-task-row')) {
+      const after = event.clientY > target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
+      paceApplyDrop(payload, target.dataset.paceFrom, target.dataset.paceInstance, after);
+    } else paceApplyDrop(payload, target.dataset.paceDate, null, false);
+    paceDragState = null; paceClearDragStyles();
+  });
+  document.addEventListener('dragend', () => { paceDragState = null; paceClearDragStyles(); });
+  document.addEventListener('pointerdown', event => {
+    const handle = event.target.closest && event.target.closest('.pace-drag-handle');
+    if (!handle || (event.pointerType !== 'touch' && event.pointerType !== 'pen')) return;
+    const row = handle.closest('.pace-task-row');
+    if (!row) return;
+    paceTouchStart = { x: event.clientX, y: event.clientY, row, pointerId: event.pointerId, payload: pacePayloadFromRow(row) };
+    clearTimeout(paceTouchTimer);
+    paceTouchTimer = setTimeout(() => {
+      if (!paceTouchStart) return;
+      paceDragState = paceTouchStart.payload;
+      row.classList.add('is-dragging');
+      try { handle.setPointerCapture(paceTouchStart.pointerId); } catch (_) {}
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, 400);
+  });
+  document.addEventListener('pointermove', event => {
+    if (!paceTouchStart || event.pointerId !== paceTouchStart.pointerId) return;
+    if (!paceDragState) {
+      if (Math.abs(event.clientX - paceTouchStart.x) > 10 || Math.abs(event.clientY - paceTouchStart.y) > 10) { clearTimeout(paceTouchTimer); paceTouchStart = null; }
+      return;
+    }
+    event.preventDefault();
+    const target = paceTargetAt(event.clientX, event.clientY);
+    document.querySelectorAll('.pace-drop-target').forEach(element => element.classList.remove('pace-drop-target'));
+    if (target) target.classList.add('pace-drop-target');
+  }, { passive: false });
+  document.addEventListener('pointerup', event => {
+    if (!paceTouchStart || event.pointerId !== paceTouchStart.pointerId) return;
+    clearTimeout(paceTouchTimer);
+    if (paceDragState) {
+      const target = paceTargetAt(event.clientX, event.clientY);
+      if (target && target.classList.contains('pace-task-row')) {
+        const rect = target.getBoundingClientRect();
+        paceApplyDrop(paceDragState, target.dataset.paceFrom, target.dataset.paceInstance, event.clientY > rect.top + rect.height / 2);
+      } else if (target) paceApplyDrop(paceDragState, target.dataset.paceDate || target.dataset.date, null, false);
+      paceSuppressClickUntil = Date.now() + 400;
+    }
+    paceDragState = null; paceTouchStart = null; paceClearDragStyles();
+  });
+  document.addEventListener('pointercancel', () => { clearTimeout(paceTouchTimer); paceTouchStart = null; paceDragState = null; paceClearDragStyles(); });
+}
+paceBindInteractions();
+
+// Web add-task sheet, repeat rules, and reminders.
+var PACE_ADD_CATEGORIES = [
+  { id: 'health', name: 'Health', color: '#E86F6F', words: ['doctor', 'dentist', 'medicine', 'tablet', 'gym', 'walk', 'run', 'yoga', 'therapist', 'physio', 'appointment'] },
+  { id: 'family', name: 'Family', color: '#F2A04B', words: ['mum', 'mom', 'dad', 'kids', 'family', 'birthday', 'school', 'pick up', 'pickup', 'visit', 'friend'] },
+  { id: 'work', name: 'Work', color: '#5B6BD5', words: ['work', 'meeting', 'email', 'report', 'client', 'boss', 'presentation', 'spreadsheet', 'project'] },
+  { id: 'home', name: 'Home', color: '#35704E', words: ['clean', 'tidy', 'wash', 'laundry', 'kitchen', 'bedroom', 'bins', 'garden', 'cook', 'dishes', 'vacuum', 'mop'] },
+  { id: 'money', name: 'Money', color: '#C9920E', words: ['bill', 'pay', 'budget', 'bank', 'invoice', 'tax', 'electricity'] },
+  { id: 'errands', name: 'Errands', color: '#20A39E', words: ['shop', 'groceries', 'buy', 'post office', 'pharmacy', 'petrol', 'fuel', 'drop off', 'collect', 'parcel'] },
+  { id: 'rest', name: 'Rest', color: '#8E7CC3', words: ['rest', 'nap', 'read', 'bath', 'breathe', 'meditate', 'break', 'sit outside'] },
+  { id: 'other', name: 'Other', color: '#7A8699', words: [] }
+];
+var PACE_ADD_STATE = null;
+var PACE_ADD_DAYS = [['M', 1], ['T', 2], ['W', 3], ['T', 4], ['F', 5], ['S', 6], ['S', 7]];
+
+function paceAddRemoveReminderSwitches(html) {
+  var marker = '<div class="card mt2"><b>More reminders</b>', start = html.indexOf(marker);
+  if (start < 0) return html;
+  var tags = /<\/?div\b[^>]*>/gi, depth = 0, match;
+  tags.lastIndex = start;
+  while ((match = tags.exec(html))) {
+    if (/^<\/div/i.test(match[0])) depth--;
+    else depth++;
+    if (depth === 0) return html.slice(0, start) + html.slice(tags.lastIndex);
+  }
+  return html;
+}
+(function paceAddFilterSettingsSwitches() {
+  if (typeof SC === 'undefined' || typeof SC.settings !== 'function') return;
+  var original = SC.settings;
+  SC.settings = function () { return paceAddRemoveReminderSwitches(original()); };
+})();
+
+function paceAddEscape(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function paceAddCategory(id) {
+  return PACE_ADD_CATEGORIES.find(function (item) { return item.id === id; }) || PACE_ADD_CATEGORIES[7];
+}
+function paceAddGuessCategory(title) {
+  var text = ' ' + String(title || '').toLowerCase() + ' ';
+  for (var i = 0; i < PACE_ADD_CATEGORIES.length - 1; i++) {
+    if (PACE_ADD_CATEGORIES[i].words.some(function (word) { return text.indexOf(word) >= 0; })) return PACE_ADD_CATEGORIES[i].id;
+  }
+  return 'other';
+}
+function paceAddDateHasText(text) {
+  return /\b(today|tomorrow|day after tomorrow|in \d+ days?|next (?:mon|tue|wed|thu|fri|sat|sun)\w*|(?:mon|tue|wed|thu|fri|sat|sun)\w*)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b|\b\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\b/i.test(text);
+}
+function paceAddTimeHasText(text) {
+  return /\b(?:at\s*)?\d{1,2}(?::[0-5]\d)?\s*(?:am|pm)\b|\b\d{1,2}:[0-5]\d\b|\b(?:noon|in the morning|in the afternoon|in the evening)\b/i.test(text);
+}
+function paceAddDurationHasText(text) {
+  return /\bfor\s+\d+(?:\.\d+)?\s*(?:hours?|hrs?|minutes?|mins?)\b/i.test(text);
+}
+function paceAddParse(text, baseDate) {
+  var parsed = null, source = String(text || '');
+  var normalized = source.replace(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i, function (match, hour, minute, suffix, offset, whole) {
+    return /\bat\s*$/.test(whole.slice(0, offset)) ? match : 'at ' + match;
+  });
+  try {
+    if (window.CalmLogic && typeof window.CalmLogic.parseItem === 'function') parsed = window.CalmLogic.parseItem(normalized, baseDate);
+  } catch (error) { parsed = null; }
+  if (parsed) return {
+    title: parsed.title || String(text || '').trim(), date: parsed.date || baseDate,
+    time: parsed.time || '', minutes: Number(parsed.durationMin) || 15
+  };
+  if (typeof parseSentence === 'function') {
+    var old = parseSentence(text);
+    return { title: old.t, date: old.day || baseDate, time: old.at ? String(Math.floor(old.at / 60)).padStart(2, '0') + ':' + String(old.at % 60).padStart(2, '0') : '', minutes: old.m || 15 };
+  }
+  return { title: String(text || '').trim(), date: baseDate, time: '', minutes: 15 };
+}
+function paceAddInitialDate() {
+  return typeof S.sel === 'string' && calDateFromKey(S.sel) ? S.sel : calTodayKey();
+}
+function paceAddSizes(minutes) {
+  var m = Math.max(1, Number(minutes) || 15);
+  return { bad: Math.max(3, Math.round(m / 4)), ok: m, great: Math.max(m, Math.round(m * 1.6 / 5) * 5) };
+}
+function paceAddSheet() {
+  var base = paceAddInitialDate();
+  PACE_ADD_STATE = {
+    text: '', title: '', date: base, baseDate: base, time: '', minutes: 15,
+    category: 'other', categoryTouched: false,
+    dateTouched: false, timeTouched: false, durationTouched: false,
+    durationPreset: '15', repeatMode: 'daily',
+    custom: { every: 1, unit: 'days', weekdays: [], weekdaysTouched: false, end: 'never', until: calKeyOffset(30, base), count: 10 },
+    remind: true, leaveBy: true
+  };
+  paceAddRender();
+}
+function paceAddRender() {
+  if (!PACE_ADD_STATE) return;
+  var oldSheet = document.querySelector('#phone > .sheetbg > .sheet'), scrollTop = oldSheet ? oldSheet.scrollTop : 0;
+  closeSheets();
+  var w = PACE_ADD_STATE, category = paceAddCategory(w.category), sizes = paceAddSizes(w.minutes);
+  var repeatOptions = [['daily', 'Daily'], ['weekdays', 'Weekdays'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['never', 'Never'], ['custom', 'Custom…']];
+  var categoryPills = PACE_ADD_CATEGORIES.map(function (item) {
+    var selected = w.category === item.id;
+    return `<button type="button" class="pace-add-chip pace-add-cat ${selected ? 'on' : ''}" data-pace-cat="${item.id}" style="--pace-cat:${item.color}" onclick="paceAddChooseCategory('${item.id}')">${item.name}</button>`;
+  }).join('');
+  var repeatPills = repeatOptions.map(function (item) {
+    return `<button type="button" class="pace-add-chip ${w.repeatMode === item[0] ? 'on' : ''}" onclick="paceAddChooseRepeat('${item[0]}')">${item[1]}</button>`;
+  }).join('');
+  var custom = w.repeatMode === 'custom' ? `<div class="pace-add-custom">
+    <div class="pace-add-custom-line"><b>Custom: every</b><input aria-label="Repeat interval" type="number" min="1" max="99" value="${w.custom.every}" onchange="paceAddCustomValue('every',this.value)"><div class="pace-add-pills">${[['days','days'],['weeks','weeks'],['months','months']].map(function (item) { return `<button type="button" class="pace-add-chip ${w.custom.unit === item[0] ? 'on' : ''}" onclick="paceAddCustomValue('unit','${item[0]}')">${item[1]}</button>`; }).join('')}</div></div>
+    ${w.custom.unit === 'weeks' ? `<div class="pace-add-pills pace-add-weekdays" aria-label="Repeat weekdays">${PACE_ADD_DAYS.map(function (day) { return `<button type="button" class="pace-add-chip ${w.custom.weekdays.indexOf(day[1]) >= 0 ? 'on' : ''}" aria-pressed="${w.custom.weekdays.indexOf(day[1]) >= 0}" onclick="paceAddToggleWeekday(${day[1]})">${day[0]}</button>`; }).join('')}</div>` : ''}
+    <div class="pace-add-end"><b>Ends</b><div class="pace-add-pills">${[['never','Never'],['date','On a date'],['count','After N times']].map(function (item) { return `<button type="button" class="pace-add-chip ${w.custom.end === item[0] ? 'on' : ''}" onclick="paceAddCustomValue('end','${item[0]}')">${item[1]}</button>`; }).join('')}</div></div>
+    ${w.custom.end === 'date' ? `<input class="pace-add-end-input" aria-label="Repeat ends on" type="date" value="${paceAddEscape(w.custom.until)}" onchange="paceAddCustomValue('until',this.value)">` : ''}
+    ${w.custom.end === 'count' ? `<label class="pace-add-count">Times<input aria-label="Number of repeats" type="number" min="1" max="999" value="${w.custom.count}" onchange="paceAddCustomValue('count',this.value)"></label>` : ''}
+  </div>` : '';
+  var reminderInfo = typeof Notification === 'undefined' ? 'In-page reminders work while Pace is open.' : Notification.permission === 'denied' ? 'Browser alerts are blocked. In-page reminders still work.' : '5 min before, always on';
+  var html = `<div class="pace-add-head"><h2>New task</h2><button type="button" class="pace-add-cancel" onclick="closeSheets()">Cancel</button></div>
+  <div class="pace-add-sheet">
+    <label class="pace-add-label" for="paceAddSentence">One sentence</label>
+    <input id="paceAddSentence" class="pace-add-sentence" type="text" autocomplete="off" placeholder="Pick up parcel tomorrow 4pm for 15 min" value="${paceAddEscape(w.text)}" oninput="paceAddText(this.value)">
+    <div class="pace-add-read" id="paceAddRead">Pace read: <b>${paceAddEscape(calDateLabel(w.date, true))} · ${paceAddEscape(w.time ? paceAddTimeLabel(w.time) : 'Any time')} · ${w.minutes} min</b></div>
+    <div class="pace-add-row"><b class="pace-add-row-title">Category</b><div class="pace-add-categories">${categoryPills}</div></div>
+    <div class="pace-add-row"><b class="pace-add-row-title">When</b><div class="pace-add-fields"><label><span>Date</span><input id="paceAddDate" type="date" value="${paceAddEscape(w.date)}" onchange="paceAddChange('date',this.value)"></label><label><span>Time</span><input id="paceAddTime" type="time" value="${paceAddEscape(w.time)}" onchange="paceAddChange('time',this.value)"></label></div></div>
+    <div class="pace-add-row pace-add-stack"><b class="pace-add-row-title">How long</b><div class="pace-add-pills pace-add-durations">${[5, 15, 30, 60].map(function (m) { return `<button type="button" class="pace-add-chip ${String(w.minutes) === String(m) ? 'on' : ''}" data-pace-duration="${m}" onclick="paceAddSetDuration(${m})">${m}</button>`; }).join('')}<button type="button" class="pace-add-chip ${w.durationPreset === 'custom' ? 'on' : ''}" data-pace-duration="custom" onclick="paceAddSetDuration('custom')">Custom</button></div><label id="paceAddCustomWrap" class="pace-add-custom-duration" ${w.durationPreset === 'custom' ? '' : 'hidden'}><span>Minutes</span><input id="paceAddCustomMinutes" type="number" min="1" max="1440" value="${w.minutes}" onchange="paceAddChange('minutes',this.value)"></label></div>
+    <div class="pace-add-row pace-add-stack"><b class="pace-add-row-title">Repeat</b><div class="pace-add-pills pace-add-repeat">${repeatPills}</div>${custom}</div>
+    <div class="pace-add-row"><div><b>Reminder</b><small>${paceAddEscape(reminderInfo)}</small></div><button type="button" role="switch" aria-checked="${w.remind}" class="pace-add-switch ${w.remind ? 'on' : ''}" onclick="paceAddToggle('remind')" aria-label="Task reminder"></button></div>
+    <div class="pace-add-row"><div><b>Leave-by alert</b><small>Travel ${Number(S.travel) || 10} min</small></div><button type="button" role="switch" aria-checked="${w.leaveBy}" class="pace-add-switch ${w.leaveBy ? 'on' : ''}" onclick="paceAddToggle('leaveBy')" aria-label="Leave-by alert"></button></div>
+    <div class="pace-add-row pace-add-stack"><b class="pace-add-row-title">Day size</b><div class="pace-add-pills pace-add-sizes"><span class="pace-add-chip ${S.mood === 'bad' ? 'on' : ''}" id="paceAddBad">Bad: ${sizes.bad} min</span><span class="pace-add-chip ${S.mood === 'ok' ? 'on' : ''}" id="paceAddOk">Ok: ${sizes.ok} min</span><span class="pace-add-chip ${S.mood === 'great' ? 'on' : ''}" id="paceAddGreat">Great: ${sizes.great} min</span></div></div>
+  </div><div class="pace-add-footer"><button type="button" class="btn" onclick="paceAddSave()">Add to my day</button></div>`;
+  paceAddEnsureStyle();
+  sheet(html);
+  var newSheet = document.querySelector('#phone > .sheetbg > .sheet');
+  if (newSheet) newSheet.scrollTop = scrollTop;
+}
+function paceAddTimeLabel(value) {
+  var m = /^(\d{2}):(\d{2})$/.exec(String(value || ''));
+  if (!m) return value;
+  var h = +m[1], suffix = h >= 12 ? 'pm' : 'am';
+  return (h % 12 || 12) + ':' + m[2] + ' ' + suffix;
+}
+function paceAddText(value) {
+  var w = PACE_ADD_STATE;
+  if (!w) return;
+  w.text = value;
+  var parsed = paceAddParse(value, w.baseDate), text = String(value || '');
+  w.title = parsed.title;
+  if (!w.dateTouched) w.date = paceAddDateHasText(text) ? parsed.date : w.baseDate;
+  if (w.custom.unit === 'weeks' && !w.custom.weekdaysTouched) w.custom.weekdays = [((calDateFromKey(w.date).getDay() + 6) % 7) + 1];
+  if (!w.timeTouched) w.time = paceAddTimeHasText(text) ? parsed.time : '';
+  if (!w.durationTouched) {
+    w.minutes = paceAddDurationHasText(text) ? parsed.minutes : 15;
+    w.durationPreset = [5, 15, 30, 60].indexOf(w.minutes) >= 0 ? String(w.minutes) : 'custom';
+  }
+  if (!w.categoryTouched) w.category = paceAddGuessCategory(parsed.title);
+  paceAddRefreshLive();
+}
+function paceAddRefreshLive() {
+  var w = PACE_ADD_STATE;
+  if (!w) return;
+  var date = document.getElementById('paceAddDate'), time = document.getElementById('paceAddTime');
+  if (date) date.value = w.date;
+  if (time) time.value = w.time;
+  var read = document.getElementById('paceAddRead');
+  if (read) read.innerHTML = 'Pace read: <b>' + paceAddEscape(calDateLabel(w.date, true)) + ' · ' + paceAddEscape(w.time ? paceAddTimeLabel(w.time) : 'Any time') + ' · ' + w.minutes + ' min</b>';
+  document.querySelectorAll('[data-pace-cat]').forEach(function (button) { button.classList.toggle('on', button.getAttribute('data-pace-cat') === w.category); });
+  document.querySelectorAll('[data-pace-duration]').forEach(function (button) {
+    var key = button.getAttribute('data-pace-duration');
+    button.classList.toggle('on', key === w.durationPreset || (key === 'custom' && w.durationPreset === 'custom'));
+  });
+  var customWrap = document.getElementById('paceAddCustomWrap'), customInput = document.getElementById('paceAddCustomMinutes');
+  if (customWrap) customWrap.hidden = w.durationPreset !== 'custom';
+  if (customInput) customInput.value = w.minutes;
+  var sizes = paceAddSizes(w.minutes);
+  [['paceAddBad', 'Bad: ' + sizes.bad + ' min'], ['paceAddOk', 'Ok: ' + sizes.ok + ' min'], ['paceAddGreat', 'Great: ' + sizes.great + ' min']].forEach(function (item) {
+    var el = document.getElementById(item[0]); if (el) el.textContent = item[1];
+  });
+}
+function paceAddChange(key, value) {
+  var w = PACE_ADD_STATE;
+  if (!w) return;
+  if (key === 'date') {
+    w.date = value || calTodayKey(); w.dateTouched = true;
+    if (w.custom.unit === 'weeks' && !w.custom.weekdaysTouched) w.custom.weekdays = [((calDateFromKey(w.date).getDay() + 6) % 7) + 1];
+  }
+  if (key === 'time') { w.time = value || ''; w.timeTouched = true; }
+  if (key === 'minutes') { w.minutes = Math.max(1, Math.min(1440, Number(value) || 15)); w.durationPreset = [5, 15, 30, 60].indexOf(w.minutes) >= 0 ? String(w.minutes) : 'custom'; w.durationTouched = true; }
+  if (w.custom.unit === 'weeks' && !w.custom.weekdays.length) w.custom.weekdays = [((calDateFromKey(w.date).getDay() + 6) % 7) + 1];
+  paceAddRender();
+}
+function paceAddChooseCategory(id) {
+  PACE_ADD_STATE.category = id;
+  PACE_ADD_STATE.categoryTouched = true;
+  paceAddRender();
+}
+function paceAddChooseRepeat(mode) {
+  var w = PACE_ADD_STATE;
+  w.repeatMode = mode;
+  if (mode === 'custom' && w.custom.unit === 'weeks' && !w.custom.weekdays.length) w.custom.weekdays = [((calDateFromKey(w.date).getDay() + 6) % 7) + 1];
+  paceAddRender();
+}
+function paceAddSetDuration(value) {
+  var w = PACE_ADD_STATE;
+  if (value === 'custom') w.durationPreset = 'custom';
+  else { w.minutes = Number(value); w.durationPreset = String(value); w.durationTouched = true; }
+  paceAddRender();
+}
+function paceAddToggle(key) {
+  var w = PACE_ADD_STATE;
+  if (key === 'remind') { w.remind = !w.remind; if (w.remind) paceAddAskPermission(); }
+  if (key === 'leaveBy') w.leaveBy = !w.leaveBy;
+  paceAddRender();
+}
+function paceAddCustomValue(key, value) {
+  var w = PACE_ADD_STATE;
+  if (key === 'unit') {
+    w.custom.unit = value;
+    if (value === 'weeks' && !w.custom.weekdays.length) w.custom.weekdays = [((calDateFromKey(w.date).getDay() + 6) % 7) + 1];
+  } else if (key === 'every') w.custom.every = Math.max(1, Math.min(99, Number(value) || 1));
+  else if (key === 'end') w.custom.end = value;
+  else if (key === 'until') w.custom.until = value || calKeyOffset(30, w.date);
+  else if (key === 'count') w.custom.count = Math.max(1, Math.min(999, Number(value) || 1));
+  paceAddRender();
+}
+function paceAddToggleWeekday(day) {
+  var days = PACE_ADD_STATE.custom.weekdays, index = days.indexOf(day);
+  if (index >= 0 && days.length === 1) { toast('Choose at least one day'); return; }
+  PACE_ADD_STATE.custom.weekdaysTouched = true;
+  if (index >= 0) days.splice(index, 1); else days.push(day);
+  days.sort(function (a, b) { return a - b; });
+  paceAddRender();
+}
+function paceAddRepeatRule() {
+  var w = PACE_ADD_STATE;
+  if (w.repeatMode === 'daily') return 'every day';
+  if (w.repeatMode === 'weekdays') return 'every weekday';
+  if (w.repeatMode === 'weekly') return 'every week';
+  if (w.repeatMode === 'monthly') return 'every month';
+  if (w.repeatMode !== 'custom') return null;
+  var c = w.custom, rule = 'every ' + Math.max(1, Number(c.every) || 1) + ' ' + c.unit;
+  if (c.unit === 'weeks' && c.weekdays.length) rule += ';days:' + c.weekdays.join(',');
+  if (c.end === 'date' && c.until) rule += ';until=' + c.until;
+  if (c.end === 'count') rule += ';count=' + Math.max(1, Number(c.count) || 1);
+  return rule;
+}
+function paceAddSave() {
+  var w = PACE_ADD_STATE;
+  if (!w) return;
+  var parsed = paceAddParse(w.text, w.date), title = String(w.title || parsed.title || w.text || '').trim();
+  if (!title) { toast('Name your task first'); return; }
+  var category = paceAddCategory(w.category), minutes = Math.max(1, Number(w.minutes) || 15);
+  var timeParts = String(w.time || '').split(':'), at = w.time ? (+timeParts[0] * 60 + +timeParts[1]) : 0;
+  var date = w.date || calTodayKey();
+  S.tasks.push({
+    id: 'q' + Date.now(), t: title, ic: 'flag', at: at, m: minutes,
+    s: paceAddSizes(minutes).bad, tier: 1, fixed: w.time ? 1 : 0,
+    c: category.color, category: category.id, day: date,
+    repeat: paceAddRepeatRule(), remind: w.remind ? [5] : [], essential: !!w.leaveBy,
+    small: 'Just start it'
+  });
+  paceAddAskPermission();
+  S.sel = date;
+  S.view = 'day';
+  save();
+  PACE_ADD_STATE = null;
+  closeSheets();
+  render();
+  toast(date === calTodayKey() ? 'Added to today' : 'Added for ' + calDateLabel(date, false));
+}
+function paceAddEnsureStyle() {
+  if (document.getElementById('paceAddStyles')) return;
+  var style = document.createElement('style');
+  style.id = 'paceAddStyles';
+  style.textContent = `
+    .sheet .pace-add-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+    .sheet .pace-add-head h2{font-size:21px;margin:0}
+    .sheet .pace-add-cancel{background:transparent;border:0;color:var(--ink3);font:700 14px var(--fu);padding:8px}
+    .sheet .pace-add-sheet{overflow:visible}
+    .sheet .pace-add-label{display:block;font-size:11px;font-weight:800;color:var(--ink3);margin:0 4px 5px}
+    .sheet input.pace-add-sentence{width:100%;background:var(--card);border:1px solid var(--hair);border-radius:15px;padding:13px 14px;font:700 15px var(--fu);color:var(--ink);box-shadow:none}
+    .sheet .pace-add-read{font-size:11.5px;color:var(--ink3);margin:7px 4px 10px}
+    .sheet .pace-add-read b{color:var(--ink);font-weight:800}
+    .sheet .pace-add-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:15px;padding:10px 12px;margin-top:8px;min-width:0}
+    .sheet .pace-add-row-title{font-size:13px;white-space:nowrap}
+    .sheet .pace-add-stack{display:block}
+    .sheet .pace-add-stack>.pace-add-row-title{display:block;margin-bottom:7px}
+    .sheet .pace-add-categories,.sheet .pace-add-pills{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+    .sheet .pace-add-categories{flex-wrap:nowrap;overflow-x:auto;padding:1px 0 3px;scrollbar-width:none}
+    .sheet .pace-add-categories::-webkit-scrollbar{display:none}
+    .sheet .pace-add-chip{border:0;border-radius:99px;background:var(--bg2);color:var(--ink);padding:6px 9px;min-height:30px;font:800 11px var(--fu);white-space:nowrap;cursor:pointer}
+    .sheet .pace-add-chip.on{background:var(--accent);color:#fff}
+    .sheet .pace-add-cat{background:color-mix(in srgb,var(--pace-cat) 19%,white);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pace-cat) 50%,transparent)}
+    .sheet .pace-add-cat.on{background:var(--pace-cat);color:#fff;box-shadow:none}
+    .sheet .pace-add-fields{display:flex;gap:7px}
+    .sheet .pace-add-fields label,.sheet .pace-add-custom-duration{display:grid;gap:2px;color:var(--ink3);font-size:9px;font-weight:800}
+    .sheet .pace-add-fields input,.sheet .pace-add-custom input,.sheet .pace-add-custom-duration input{width:116px;max-width:34vw;border:0;border-radius:10px;background:var(--bg2);padding:7px 8px;color:var(--ink);font:700 11px var(--fu)}
+    .sheet .pace-add-custom{background:var(--bg);border-radius:12px;padding:9px;margin-top:8px}
+    .sheet .pace-add-custom-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px}
+    .sheet .pace-add-custom-line input{width:48px;text-align:center}
+    .sheet .pace-add-weekdays{margin-top:8px}
+    .sheet .pace-add-weekdays .pace-add-chip{width:31px;padding:5px 0}
+    .sheet .pace-add-end{display:grid;gap:6px;margin-top:9px;font-size:11px}
+    .sheet .pace-add-end-input{margin-top:7px;width:100%;border:0;border-radius:10px;background:#fff;padding:8px;color:var(--ink)}
+    .sheet .pace-add-count{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px}
+    .sheet .pace-add-count input{width:68px}
+    .sheet .pace-add-row small{display:block;color:var(--ink3);font-size:10.5px;margin-top:2px}
+    .sheet .pace-add-switch{width:40px;height:24px;flex:none;border:0;border-radius:99px;background:#c6ccda;position:relative;padding:0}
+    .sheet .pace-add-switch:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+    .sheet .pace-add-switch.on{background:#35704e}
+    .sheet .pace-add-switch.on:after{transform:translateX(16px)}
+    .sheet .pace-add-sizes{gap:5px}
+    .sheet .pace-add-sizes .pace-add-chip{padding:6px 8px;font-size:10px;cursor:default}
+    .sheet .pace-add-footer{position:sticky;bottom:-30px;background:var(--bg);padding:8px 0 4px;margin-top:8px}
+    .sheet .pace-add-footer .btn{width:100%;margin:0;border-radius:15px}
+    .sheet .pace-add-custom-duration{margin-top:7px;display:flex;align-items:center;gap:8px}
+    .sheet .pace-add-custom-duration[hidden]{display:none}
+    @media(max-width:390px){.sheet .pace-add-row{padding:9px}.sheet .pace-add-fields input{width:104px}.sheet .pace-add-chip{padding-left:7px;padding-right:7px}}
+  `;
+  document.head.appendChild(style);
+}
+function paceAddAskPermission() {
+  if (!('Notification' in window) || Notification.permission !== 'default') return;
+  try {
+    var result = Notification.requestPermission();
+    if (result && typeof result.then === 'function') result.then(function () {
+      var hint = document.querySelector('.pace-add-row small');
+      if (hint && Notification.permission === 'denied') hint.textContent = 'Browser alerts are blocked. In-page reminders still work.';
+    });
+  } catch (error) { /* In-page reminders remain available. */ }
+}
+function paceAddFirstUsePermission() {
+  var key = 'pace-notification-requested';
+  try {
+    if (localStorage.getItem(key) || !('Notification' in window)) return;
+    localStorage.setItem(key, '1');
+  } catch (error) { /* Permission can still be requested from the task sheet. */ }
+  paceAddAskPermission();
+}
+function paceAddReminderKey(task, date, fireAt) {
+  return 'pace-reminder-fired:' + date + ':' + String(task.id) + ':' + fireAt;
+}
+function paceAddReminderTick() {
+  if (typeof document === 'undefined' || typeof S === 'undefined' || !Array.isArray(S.tasks) || S.scr === 'door') return;
+  var now = new Date(), today = calTodayKey(), planned = {};
+  try { plan().items.forEach(function (item) { planned[String(item.id)] = item; }); } catch (error) { planned = {}; }
+  S.tasks.forEach(function (task) {
+    var reminders = Array.isArray(task.remind) ? task.remind : [];
+    if (!reminders.length || S.done && S.done[task.id]) return;
+    var taskDate = task.day || task._nativeDate || today;
+    var date = taskDate > today ? taskDate : (task.repeat ? today : taskDate);
+    if (date < today) return;
+    var startMinute = Number(task.at) || (planned[String(task.id)] && Number(planned[String(task.id)].start)) || 0;
+    if (!startMinute) return;
+    var start = new Date(date + 'T00:00:00');
+    start.setMinutes(startMinute);
+    if (now >= start) return;
+    var before = Math.max(0, Number(reminders[0]) || 5), fire = new Date(start.getTime() - before * 60000);
+    if (now < fire) return;
+    var key = paceAddReminderKey(task, date, fire.getTime());
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (error) {}
+    var title = String(task.t || task.title || 'Your task');
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('Coming up in ' + before + ' min', { body: title, tag: key }); } catch (error) { toast('Reminder: ' + title); }
+    } else toast('Reminder in ' + before + ' min: ' + title);
+  });
+}
+(function paceAddInstallReminders() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  document.addEventListener('pointerdown', paceAddFirstUsePermission, { once: true, capture: true });
+  document.addEventListener('keydown', paceAddFirstUsePermission, { once: true, capture: true });
+  window.addEventListener('focus', paceAddReminderTick);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paceAddReminderTick(); });
+  setInterval(paceAddReminderTick, 15000);
+})();
 
 /* Pace web layer. Auth providers reuse the proven door flow from app.js;
    layout adapts the approved screens without changing their screen code. */

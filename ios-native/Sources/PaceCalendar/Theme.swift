@@ -39,6 +39,14 @@ enum PaceColor {
     /// decoration only — hairlines and the progress ring's
     /// track, where the ring's FILL carries the meaning.
     static let lineMist = Color(hex: 0xDFE4F2)
+    static let categoryHealth = Color(hex: 0xE86F6F)
+    static let categoryFamily = Color(hex: 0xF2A04B)
+    static let categoryWork = Color(hex: 0x5B6BD5)
+    static let categoryHome = Color(hex: 0x35704E)
+    static let categoryMoney = Color(hex: 0xC9920E)
+    static let categoryErrands = Color(hex: 0x20A39E)
+    static let categoryRest = Color(hex: 0x8E7CC3)
+    static let categoryDefault = Color(hex: 0x7A8699)
 }
 
 extension Color {

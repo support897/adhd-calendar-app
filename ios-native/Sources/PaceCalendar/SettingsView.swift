@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 /// SETTINGS — every setting lives here (her settings law:
 /// never in a Me/Profile place; there is no Me screen in
@@ -11,25 +12,20 @@ struct SettingsView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var theme: ThemeStore
     @State private var nameDraft: String = ""
-    @State private var pause: Int = 0
+    @State private var reminderLead = 5
+    @State private var notificationDenied = false
     @State private var showDeleteConfirmation = false
     @State private var activeSheet: SettingsSheetRoute?
     @State private var exportMessage: String?
     @AppStorage("pace.tour.replay") private var replayCount = 0
     @AppStorage("pace.plan") private var savedPlan = "free"
-    @AppStorage("pace.notif.start") private var startNudge = true
-    @AppStorage("pace.notif.leaveBy") private var leaveBy = true
-    @AppStorage("pace.notif.moveLeftovers") private var moveLeftovers = true
-    @AppStorage("pace.notif.soundBuzz") private var soundBuzz = true
-    @AppStorage("pace.notif.buddyTicks") private var buddyTicks = true
     @AppStorage("pace.notif.bodyDouble") private var bodyDouble = true
     @AppStorage("pace.notif.starter") private var starter = true
     @AppStorage("pace.notif.buffers") private var buffers = true
     @AppStorage("pace.notif.celebrate") private var celebrate = true
-    @AppStorage("pace.notif.digest") private var digests = false
-    @AppStorage("pace.notif.done") private var dayDone = false
-    @AppStorage("pace.leaveby.on") private var legacyLeaveBy = true
     @AppStorage("pace.buffer.on") private var legacyBuffers = false
+    @AppStorage("pace.notif.travel") private var travelTime = 15
+    @AppStorage("pace.notif.leaveBuffer") private var leaveBuffer = 5
 
     var body: some View {
         ScrollView {
@@ -51,25 +47,6 @@ struct SettingsView: View {
                 accountCard
 
                 NotificationCheckCard()
-
-                PaceCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Picker("Pause reminders", selection: $pause) {
-                            Text("Off").tag(0)
-                            Text("1 hour").tag(1)
-                            Text("Today").tag(2)
-                            Text("3 days").tag(3)
-                        }
-                        .font(.paceBody(14))
-                        .accessibilityIdentifier("settings.pause")
-                        .onChange(of: pause) { _, value in
-                            let seconds: Double = value == 1 ? 3600 : value == 2 ? 86400 : value == 3 ? 259200 : 0
-                            UserDefaults.standard.set(seconds == 0 ? 0 : Date().timeIntervalSince1970 + seconds,
-                                                      forKey: "pace.pauseUntil")
-                            refreshNotifications()
-                        }
-                    }
-                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 14)
@@ -83,67 +60,36 @@ struct SettingsView: View {
         .onAppear {
             nameDraft = session.state?.profileName ?? ""
             if let state = session.state {
-                if UserDefaults.standard.object(forKey: "pace.notif.start") == nil {
-                    startNudge = state.settings.notifStart
-                }
-                if UserDefaults.standard.object(forKey: "pace.notif.morning") == nil {
-                    UserDefaults.standard.set(state.settings.notifCheckin, forKey: "pace.notif.morning")
-                }
-                if UserDefaults.standard.object(forKey: "pace.notif.digest") == nil {
-                    digests = state.settings.notifDigest
-                }
-                if UserDefaults.standard.object(forKey: "pace.notif.done") == nil {
-                    dayDone = state.settings.notifDone
-                }
-            }
-            if UserDefaults.standard.object(forKey: "pace.notif.leaveBy") == nil {
-                leaveBy = legacyLeaveBy
+                reminderLead = [5, 10, 15, 30].contains(state.settings.notifSetup)
+                    ? state.settings.notifSetup : 5
             }
             if UserDefaults.standard.object(forKey: "pace.notif.buffers") == nil {
                 let oldValue = UserDefaults.standard.object(forKey: "pace.buffer.on") as? Bool ?? true
                 buffers = oldValue
                 legacyBuffers = oldValue
             }
-            if let until = UserDefaults.standard.object(forKey: "pace.pauseUntil") as? Double,
-               until > Date().timeIntervalSince1970 {
-                let remaining = until - Date().timeIntervalSince1970
-                pause = remaining <= 3600 ? 1 : remaining <= 86400 ? 2 : 3
-            }
         }
         .task(id: session.stateLoaded) {
-            guard session.stateLoaded, let state = session.state else { return }
-            _ = await NotificationScheduler.requestPermission()
-            await NotificationScheduler.reschedule(state: state)
+            guard session.stateLoaded else { return }
+            if let state = session.state {
+                reminderLead = [5, 10, 15, 30].contains(state.settings.notifSetup)
+                    ? state.settings.notifSetup : 5
+            }
+            await updateNotificationPermission()
         }
-        .onChange(of: startNudge) { _, _ in refreshNotifications() }
-        .onChange(of: leaveBy) { _, value in
-            legacyLeaveBy = value
-            refreshNotifications()
-        }
-        .onChange(of: moveLeftovers) { _, _ in refreshNotifications() }
-        .onChange(of: soundBuzz) { _, _ in refreshNotifications() }
-        .onChange(of: buddyTicks) { _, _ in refreshNotifications() }
         .onChange(of: buffers) { _, value in
             legacyBuffers = value
             refreshNotifications()
         }
-        .onChange(of: digests) { _, value in
-            if session.state?.settings.notifDigest == value {
-                UserDefaults.standard.set(value, forKey: "pace.notif.digest")
-                refreshNotifications()
-            } else {
-                setSyncedNotif("digest", value)
-            }
-        }
-        .onChange(of: dayDone) { _, value in
-            if session.state?.settings.notifDone == value {
-                UserDefaults.standard.set(value, forKey: "pace.notif.done")
-                refreshNotifications()
-            } else {
-                setSyncedNotif("done", value)
-            }
+        .onChange(of: travelTime) { _, _ in refreshNotifications() }
+        .onChange(of: leaveBuffer) { _, _ in refreshNotifications() }
+        .onChange(of: session.state?.settings.notifSetup) { _, value in
+            if let value, [5, 10, 15, 30].contains(value) { reminderLead = value }
         }
         .onChange(of: session.state?.checkinTime) { _, _ in refreshNotifications() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task { await updateNotificationPermission() }
+        }
         .sheet(item: $activeSheet) { route in
             switch route {
             case .delete:
@@ -220,36 +166,32 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.checkinTime")
             }
             .frame(minHeight: 48)
-            SettingsToggleRow(title: "Morning check-in", detail: "How do you feel?",
-                              isOn: notifBinding("checkin", fallback: true),
-                              identifier: "settings.notifCheckin")
-            SettingsToggleRow(title: "Start in 5 min nudge", detail: "Before a planned step",
-                              isOn: $startNudge, identifier: "settings.notifStart")
-            SettingsToggleRow(title: "Leave-by alerts", detail: "For fixed things you cannot move",
-                              isOn: $leaveBy, identifier: "settings.notifLeaveBy")
-            SettingsToggleRow(title: "Move leftovers at night", detail: "A gentle wrap-up at 7:30 pm",
-                              isOn: $moveLeftovers, identifier: "settings.notifMoveLeftovers")
-            SettingsToggleRow(title: "Sound + buzz on tick", detail: nil, isOn: $soundBuzz,
-                              identifier: "settings.notifSoundBuzz")
-            SettingsToggleRow(title: "Buddy ticks", detail: "A friend finished a step",
-                              isOn: $buddyTicks, identifier: "settings.notifBuddyTicks")
-            Divider().overlay(PaceColor.lineMist)
-            SettingsToggleRow(title: "Digests", detail: "A calm look at what is left",
-                              isOn: $digests, identifier: "settings.notifDigest")
-            SettingsToggleRow(title: "Day done", detail: "An evening note",
-                              isOn: $dayDone, identifier: "settings.notifDone")
-            NavigationLink {
-                LeaveBySettingsView()
-            } label: {
-                HStack {
-                    Text("Travel time and buffer").font(.paceBody(13)).foregroundStyle(PaceColor.waterDeep)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(PaceColor.waterMid)
-                }
-                .frame(minHeight: 40)
+            Picker("Task reminder", selection: reminderLeadBinding) {
+                Text("5 min").tag(5)
+                Text("10 min").tag(10)
+                Text("15 min").tag(15)
+                Text("30 min").tag(30)
             }
-            .accessibilityIdentifier("settings.leaveByDetails")
+            .font(.paceBody(13))
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("settings.reminderLead")
+            Text("Task reminders stay on.")
+                .font(.paceBody(12)).foregroundStyle(PaceColor.softInk)
+            Stepper("Travel: \(travelTime) min", value: $travelTime, in: 0...120, step: 5)
+                .font(.paceBody(13)).accessibilityIdentifier("settings.travelTime")
+            Stepper("Leave-by buffer: \(leaveBuffer) min", value: $leaveBuffer, in: 0...30, step: 5)
+                .font(.paceBody(13)).accessibilityIdentifier("settings.leaveBuffer")
+            if notificationDenied {
+                Button("Turn on in Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .font(.paceBody(14)).fontWeight(.semibold)
+                .foregroundStyle(PaceColor.waterDeep)
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier("settings.turnOnNotifications")
+            }
         }
     }
 
@@ -358,35 +300,21 @@ struct SettingsView: View {
         )
     }
 
-    private func notifBinding(_ field: String, fallback: Bool) -> Binding<Bool> {
+    private var reminderLeadBinding: Binding<Int> {
         Binding(
-            get: {
-                let localKey = field == "checkin" ? "pace.notif.morning" : "pace.notif.\(field)"
-                if let localValue = UserDefaults.standard.object(forKey: localKey) as? Bool {
-                    return localValue
-                }
-                guard let state = session.state else { return fallback }
-                switch field {
-                case "checkin": return state.settings.notifCheckin
-                case "start": return state.settings.notifStart
-                case "digest": return state.settings.notifDigest
-                case "done": return state.settings.notifDone
-                default: return fallback
-                }
-            },
-            set: { on in
-                let localKey = field == "checkin" ? "pace.notif.morning" : "pace.notif.\(field)"
-                UserDefaults.standard.set(on, forKey: localKey)
-                session.setNotif(field, on)
+            get: { reminderLead },
+            set: { value in
+                reminderLead = value
+                session.setNotifSetup(value)
                 refreshNotifications()
             }
         )
     }
 
-    private func setSyncedNotif(_ field: String, _ on: Bool) {
-        UserDefaults.standard.set(on, forKey: "pace.notif.\(field)")
-        session.setNotif(field, on)
-        refreshNotifications()
+    @MainActor
+    private func updateNotificationPermission() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationDenied = settings.authorizationStatus == .denied
     }
 
     private func refreshNotifications() {

@@ -36,39 +36,7 @@ enum DayAdapter {
     // MARK: Recurrence (app.js repeatMatches of record)
 
     static func repeatMatches(_ task: PaceTask, dayKey: String, calendar: Calendar = .current) -> Bool {
-        guard let rule = task.repeatRule else { return dayKey == task.date }
-        if dayKey < task.date { return false }
-        guard let day = PaceState.date(fromKey: dayKey, calendar: calendar),
-              let base = PaceState.date(fromKey: task.date, calendar: calendar) else { return false }
-        let wd = calendar.component(.weekday, from: day) - 1   // 0 = Sunday, as JS getDay()
-        let baseWd = calendar.component(.weekday, from: base) - 1
-        switch rule {
-        case "every day": return true
-        case "every weekday": return wd >= 1 && wd <= 5
-        case "every weekend": return wd == 0 || wd == 6
-        case "every week": return wd == baseWd
-        case "every 2 weeks":
-            let days = Int(day.timeIntervalSince(base) / 86400)
-            return wd == baseWd && days % 14 == 0
-        case "every month":
-            let last = calendar.range(of: .day, in: .month, for: day)?.count ?? 30
-            return calendar.component(.day, from: day) == min(calendar.component(.day, from: base), last)
-        case "every year":
-            let baseMonth = calendar.component(.month, from: base)
-            guard calendar.component(.month, from: day) == baseMonth else { return false }
-            var comps = DateComponents(year: calendar.component(.year, from: day), month: baseMonth)
-            comps.day = 1
-            let first = calendar.date(from: comps) ?? day
-            let last = calendar.range(of: .day, in: .month, for: first)?.count ?? 30
-            return calendar.component(.day, from: day) == min(calendar.component(.day, from: base), last)
-        default:
-            if rule.hasPrefix("days:") {
-                let days = rule.dropFirst(5).split(separator: ",").compactMap { Int($0) }
-                return days.contains(wd)
-            }
-            let names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-            return rule == "every " + names[wd]
-        }
+        RepeatKit.matches(rule: task.repeatRule, baseKey: task.date, dayKey: dayKey, calendar: calendar)
     }
 
     static func instance(of task: PaceTask, dayKey: String) -> PaceInstance {

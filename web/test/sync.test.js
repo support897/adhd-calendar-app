@@ -52,6 +52,27 @@ assert.ok(before.tasks.some(task => task.id === 'weekdays'), 'days:1,3 includes 
 assert.ok(!before.tasks.some(task => task.id === 'skipped'), 'skipDates hides that occurrence');
 assert.ok(!before.tasks.some(task => task.id === 'old-repeat'), 'one-off task outside today is hidden');
 assert.equal(before.goals[0].steps[0].id, 'step-old');
+const plainBefore = before.tasks.find(task => task.id === 'plain');
+assert.equal(plainBefore.category, 'school');
+assert.equal(plainBefore.c, '#5b6bd5');
+assert.deepEqual(plainBefore.remind, []);
+assert.equal(PaceData.repeatMatches({ date: '2026-11-23', repeat: 'every 2 days' }, '2026-11-27'), true);
+assert.equal(PaceData.repeatMatches({ date: '2026-11-23', repeat: 'every 2 days;count=2' }, '2026-11-25'), true);
+assert.equal(PaceData.repeatMatches({ date: '2026-11-23', repeat: 'every 2 days;count=2' }, '2026-11-27'), false);
+assert.equal(PaceData.repeatMatches({ date: '2026-11-23', repeat: 'every 2 days;until=2026-11-26' }, '2026-11-27'), false);
+assert.equal(PaceData.repeatMatches({ date: '2026-11-23', repeat: 'every 2 weeks;days:1,3' }, '2026-11-25'), true);
+assert.equal(PaceData.repeatMatches({ date: '2026-11-23', repeat: 'every 2 weeks;days:1,3' }, '2026-12-02'), false);
+assert.equal(PaceData.repeatMatches({ date: '2026-11-23', repeat: 'every 2 weeks;days:1,3' }, '2026-12-07'), true);
+assert.equal(PaceData.repeatMatches({ date: '2026-01-31', repeat: 'every 2 months;count=2' }, '2026-03-31'), true);
+assert.equal(PaceData.repeatMatches({ date: '2026-01-31', repeat: 'every 2 months;count=2' }, '2026-05-31'), false);
+assert.equal(PaceData.repeatMatches({ date: '2026-01-31', repeat: 'every month' }, '2026-02-28'), true);
+const extendedRoot = clone(original);
+extendedRoot.tasks.push({ id: 'extended', title: 'Water the garden', date: '2026-11-23', time: '10:00', durationMin: 15, status: 'todo', category: 'family', color: '#F2A04B', repeat: 'every 2 days;until=2026-12-01', remind: [5], skipDates: [], doneDates: [] });
+const extended = PaceData.toS(extendedRoot, today).tasks.find(task => task.id === 'extended');
+assert.equal(extended.category, 'family');
+assert.equal(extended.c, '#F2A04B');
+assert.equal(extended.repeat, 'every 2 days;until=2026-12-01');
+assert.deepEqual(extended.remind, [5]);
 
 // No edits means unknown root, settings, task, goal, habit, and todo keys survive.
 PaceData.applyBack(root, clone(before), clone(before));
@@ -73,7 +94,12 @@ changed.done.plain = { s: 570, d: 40 };
 changed.done.daily = { s: 480, d: 10 };
 changed.habits[0].w[2] = 1;
 changed.todo[0].d = 1;
-changed.tasks.push({ id: 'new-task', t: 'Water the plants', ic: 'drop', at: 600, m: 15, tier: 1, c: '#8cc5b0', small: 'Fill the jug', fixed: 1 });
+changed.tasks.find(task => task.id === 'plain').category = 'family';
+changed.tasks.find(task => task.id === 'plain').c = '#F2A04B';
+changed.tasks.find(task => task.id === 'weekdays').repeat = 'every 2 weeks;days:1,3;count=4';
+changed.tasks.find(task => task.id === 'plain').remind = [5];
+changed.tasks.push({ id: 'new-task', t: 'Water the plants', ic: 'drop', at: 600, m: 15, tier: 1, c: '#35704e', category: 'home', repeat: 'every 2 days;until=2026-12-01', remind: [5], day: '2026-11-27', small: 'Fill the jug', fixed: 1 });
+changed.tasks.push({ id: 'default-reminder', t: 'Put out the bins', ic: 'flag', at: 0, m: 10, tier: 1, c: '#7A8699', day: today });
 changed.goals.push({
   id: 'goal-new', n: 'Learn the guitar', short: 'Learn guitar', kind: 'personal',
   pace: 'weekdays', p: 0, c: '#6b5bb0', ic: 'music', due: 'in 2 weeks',
@@ -95,14 +121,24 @@ PaceData.applyBack(root, changed, clone(before));
 const plain = root.tasks.find(task => task.id === 'plain');
 assert.equal(plain.status, 'done');
 assert.equal(plain.doneOn, today);
+assert.equal(plain.category, 'family');
+assert.equal(plain.color, '#F2A04B');
+assert.equal(plain.repeat, null);
+assert.deepEqual(plain.remind, [5]);
+assert.equal(root.tasks.find(task => task.id === 'weekdays').repeat, 'every 2 weeks;days:1,3;count=4');
 assert.equal(plain.ownerOnly.untouched, 1);
 const daily = root.tasks.find(task => task.id === 'daily');
 assert.ok(daily.doneDates.includes(today), 'repeat tick adds today to doneDates');
 assert.equal(daily.futureTaskKey, 'daily-keep');
 const newTask = root.tasks.find(task => task.id === 'new-task');
 assert.deepEqual({ id: newTask.id, date: newTask.date, time: newTask.time, durationMin: newTask.durationMin, status: newTask.status }, {
-  id: 'new-task', date: today, time: '10:00', durationMin: 15, status: 'todo',
+  id: 'new-task', date: '2026-11-27', time: '10:00', durationMin: 15, status: 'todo',
 });
+assert.equal(newTask.category, 'home');
+assert.equal(newTask.color, '#35704e');
+assert.equal(newTask.repeat, 'every 2 days;until=2026-12-01');
+assert.deepEqual(newTask.remind, [5]);
+assert.deepEqual(root.tasks.find(task => task.id === 'default-reminder').remind, [5]);
 const newGoal = root.goals.find(goal => goal.id === 'goal-new');
 assert.equal(newGoal.title, 'Learn the guitar');
 assert.equal(newGoal.category, 'personal');

@@ -10,11 +10,11 @@ function calDayOffset(key,baseKey=calTodayKey()){const a=calDateFromKey(key),b=c
 function calWeekStartKey(key){const d=calDateFromKey(key)||new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return calDateKey(d)}
 function calWeekday(key){const d=calDateFromKey(key);return d?DAYN[d.getDay()]:''}
 function calDateLabel(key,relative=true,year=false){const d=calDateFromKey(key);if(!d)return '';const off=calDayOffset(calDateKey(d));if(relative&&off===0)return 'Today';if(relative&&off===1)return 'Tomorrow';return `${DAYN[d.getDay()].slice(0,3)} ${d.getDate()} ${MONTHN[d.getMonth()]}${year?' '+d.getFullYear():''}`}
-function calTitle(){const d=calDateFromKey(S.sel)||new Date();return S.view==='year'?String(d.getFullYear()):S.view==='day'?`${DAYN[d.getDay()]}, ${d.getDate()} ${MONTHN[d.getMonth()]} ${d.getFullYear()}`:`${MONTHN[d.getMonth()]} ${d.getFullYear()}`}
+function calTitle(){const d=calDateFromKey(S.sel)||new Date();return S.view==='allyears'?'All years':S.view==='year'?String(d.getFullYear()):S.view==='day'?`${DAYN[d.getDay()]}, ${d.getDate()} ${MONTHN[d.getMonth()]} ${d.getFullYear()}`:`${MONTHN[d.getMonth()]} ${d.getFullYear()}`}
 function calMove(delta){const d=calDateFromKey(S.sel)||new Date(),day=d.getDate();if(S.view==='day')d.setDate(d.getDate()+delta);else if(S.view==='week')d.setDate(d.getDate()+delta*7);else{d.setDate(1);if(S.view==='year')d.setFullYear(d.getFullYear()+delta);else d.setMonth(d.getMonth()+delta);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}S.sel=calDateKey(d);save();render()}
 function calToday(){S.sel=calTodayKey();save();render()}
 function calSelectDay(key){S.sel=calDateKey(key);S.view='day';const now=_eRealNow();S.autoscroll=calDayOffset(S.sel)===0&&now>=420&&now<=1290?1:0;save();render()}
-if(!calDateFromKey(S.sel)){S.sel=calTodayKey();save()}
+if(!calDateFromKey(S.sel)){S.sel=calTodayKey();save()}if(!S._paceCalendarV2){S.sel=calTodayKey();S.view='day';S.calRepeatFilter='daily';S.calCategoryFilter='all';S._paceCalendarV2=1;save()}
 const _eRealNow=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 let _ePlanClock=0,_eUsePlanClock=false;
 try{Object.defineProperty(S,'clock',{enumerable:true,configurable:true,get(){return _eUsePlanClock?_ePlanClock:'live'},set(){_ePlanClock=0}})}catch(_e){S.clock='live'}

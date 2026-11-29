@@ -1,5 +1,6 @@
 import SwiftUI
 import UserNotifications
+import UIKit
 import FirebaseCore
 import GoogleSignIn
 
@@ -88,6 +89,8 @@ enum FirebaseBootstrap {
 struct RootView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var theme: ThemeStore
+    @AppStorage("pace.notifications.prompted") private var notificationPrompted = false
+    @State private var notificationDenied = false
 
     var body: some View {
         Group {
@@ -98,12 +101,38 @@ struct RootView: View {
             }
         }
         .background(ThemedBackground())
-        // THE CONTRAST PIN: the system chrome (navigation
-        // titles, list/form surfaces, the tab bar, pickers,
-        // sheets) follows the app's chosen theme world, never
-        // the phone's appearance. Without this pin her phone
-        // rendered dark chrome over the light world — white
-        // titles on white, a near-black More card (build 55).
         .preferredColorScheme(theme.scheme)
+        .task(id: session.userID) {
+            guard session.userID != nil else { return }
+            if !notificationPrompted {
+                notificationPrompted = true
+                notificationDenied = !(await NotificationScheduler.requestPermission())
+            } else {
+                await refreshNotificationPermission()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task { await refreshNotificationPermission() }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if session.userID != nil && notificationDenied {
+                Button("Turn on in Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .font(.paceBody(14)).fontWeight(.semibold)
+                .foregroundStyle(PaceColor.waterDeep)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(PaceColor.white)
+                .accessibilityIdentifier("notifications.turnOnInSettings")
+            }
+        }
+    }
+
+    @MainActor
+    private func refreshNotificationPermission() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationDenied = settings.authorizationStatus == .denied
     }
 }

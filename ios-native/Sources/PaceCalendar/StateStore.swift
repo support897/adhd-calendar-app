@@ -222,6 +222,46 @@ enum StateStore {
             root["settings"] = settings
         }
     }
+
+    /// Calendar drag reorder: keep task ids in the saved order for this day.
+    static func setDayOrder(uid: String, dayKey: String, taskIDs: [String]) async -> PaceState? {
+        await mutate(uid: uid) { root in
+            var seen = Set<String>()
+            let ordered = taskIDs.filter { seen.insert($0).inserted }
+            var dayOrder = root["dayOrder"] as? [String: Any] ?? [:]
+            dayOrder[dayKey] = ordered
+            root["dayOrder"] = dayOrder
+        }
+    }
+
+    /// Move one shown occurrence. A repeating source skips only that day,
+    /// then gains a one-off copy on the destination day.
+    static func moveTaskInstance(uid: String, taskId: String, fromDay: String,
+                                 toDay: String) async -> PaceState? {
+        await mutate(uid: uid) { root in
+            guard var tasks = root["tasks"] as? [[String: Any]],
+                  let index = tasks.firstIndex(where: { ($0["id"] as? String) == taskId }) else { return }
+            if (tasks[index]["repeat"] as? String) != nil {
+                var skipped = (tasks[index]["skipDates"] as? [String]) ?? []
+                if !skipped.contains(fromDay) { skipped.append(fromDay) }
+                tasks[index]["skipDates"] = skipped
+                var copy = tasks[index]
+                let copyID = UUID().uuidString.lowercased()
+                copy["id"] = copyID
+                NotificationScheduler.copyLeaveByPreference(fromTaskID: taskId, toTaskID: copyID)
+                copy["date"] = toDay
+                copy["repeat"] = NSNull()
+                copy["skipDates"] = [String]()
+                copy["doneDates"] = [String]()
+                copy["status"] = "todo"
+                copy["doneOn"] = NSNull()
+                tasks.append(copy)
+            } else {
+                tasks[index]["date"] = toDay
+            }
+            root["tasks"] = tasks
+        }
+    }
 }
 
 /// Builds one task dictionary in the shipped web shape

@@ -3,12 +3,11 @@ import UserNotifications
 import FirebaseAuth
 
 /// ON-DEVICE LOCAL NOTIFICATIONS (skill pick of record for
-/// P7: local-ios-push-notifications; her 14 Nov ruling:
-/// task notifications ON by default at the right time, no
-/// reminder setup needed; reminders stay optional on top).
+/// P7: local-ios-push-notifications; task reminders stay on
+/// by default, with a per-task reminder field and no global off switch).
 /// Everything is scheduled on the device from her own state:
 ///   · the morning check-in, at her check-in time —
-///   · a five-minute nudge before each planned, flexible task;
+///   · a default five-minute nudge before upcoming task occurrences;
 ///   · leave-by alerts for fixed tasks she cannot move;
 ///   · habit cues, friend ticks, and an evening wrap-up;
 ///   · the older optional digest and day-done reminders.
@@ -16,6 +15,7 @@ import FirebaseAuth
 /// (P7b) — there is no remote push in this app, no APNs
 /// registration, by design. Local only.
 enum NotificationScheduler {
+    static let permissionDidChange = Notification.Name("pace.notificationPermissionDidChange")
     static let startCategory = "pace.category.start"
     static let leaveCategory = "pace.category.leave"
     static let moodCategory = "pace.category.mood"
@@ -63,12 +63,29 @@ enum NotificationScheduler {
         registerCategories()
         UNUserNotificationCenter.current().delegate = PaceNotifyDelegate.shared
         do {
-            return try await UNUserNotificationCenter.current()
+            let granted = try await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound, .badge])
+            NotificationCenter.default.post(name: permissionDidChange, object: nil)
+            return granted
         } catch {
             print("Notification permission ended: \(error.localizedDescription)")
             return false
         }
+    }
+
+    static func setLeaveByPreference(taskID: String, enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: "pace.leaveBy.\(taskID)")
+    }
+
+    static func copyLeaveByPreference(fromTaskID: String, toTaskID: String) {
+        let key = "pace.leaveBy.\(fromTaskID)"
+        if let enabled = UserDefaults.standard.object(forKey: key) as? Bool {
+            UserDefaults.standard.set(enabled, forKey: "pace.leaveBy.\(toTaskID)")
+        }
+    }
+
+    private static func leaveByEnabled(for task: PaceTask) -> Bool {
+        UserDefaults.standard.object(forKey: "pace.leaveBy.\(task.id)") as? Bool ?? task.essential
     }
 
     /// Rebuild the pending set from her state. Called when
@@ -80,29 +97,27 @@ enum NotificationScheduler {
         let defaults = UserDefaults.standard
         let settings = await center.notificationSettings()
         let checkinOn = enabled("pace.notif.morning", fallback: state.settings.notifCheckin)
-        let startOn = enabled("pace.notif.start", fallback: state.settings.notifStart)
-        let leaveOn = enabled("pace.leaveby.on", fallback: enabled("pace.notif.leaveBy", fallback: true))
         let wrapOn = enabled("pace.notif.moveLeftovers", fallback: true)
         let buddyOn = enabled("pace.notif.buddyTicks", fallback: true)
         let soundOn = enabled("pace.notif.soundBuzz", fallback: true)
 
         let pending = await center.pendingNotificationRequests()
+        let preservedFriends = buddyOn
+            ? Array(pending.filter { $0.identifier.hasPrefix("pace.friend.") }.prefix(20))
+            : []
+        let preservedFriendIDs = Set(preservedFriends.map { $0.identifier })
         let removeIDs = pending.map { $0.identifier }.filter { identifier in
-            guard identifier.hasPrefix("pace.") else { return false }
-            if buddyOn && identifier.hasPrefix("pace.friend.") { return false }
-            return true
+            identifier.hasPrefix("pace.") && !preservedFriendIDs.contains(identifier)
         }
         center.removePendingNotificationRequests(withIdentifiers: removeIDs)
 
-        let pauseUntil = defaults.double(forKey: "pace.pauseUntil")
-        if pauseUntil > Date().timeIntervalSince1970 { return }
         guard settings.authorizationStatus == .authorized
                 || settings.authorizationStatus == .provisional
                 || settings.authorizationStatus == .ephemeral else { return }
 
         let today = PaceState.todayString
         let tomorrow = GoalPlanner.addDays(today, 1)
-        let days = [today, tomorrow]
+        let days: [String] = (0..<90).map { GoalPlanner.addDays(today, $0) }
         var requests: [UNNotificationRequest] = []
 
         // Morning check-in repeats at her saved local time.
@@ -120,83 +135,84 @@ enum NotificationScheduler {
                     dateMatching: clockDateComponents(state.checkinTime), repeats: true)))
         }
 
-        // Use PaceEngine's real daily plan. Flexible tasks flow around
-        // timed tasks, with the saved mood and breathing-gap toggle.
-        if startOn {
-            for day in days {
-                for item in plannedNotices(on: day, state: state) where !item.placement.task.fixed {
-                    guard let start = date(atMinute: item.placement.start, on: day) else { continue }
-                    let fire = start.addingTimeInterval(-5 * 60)
+        // Task reminders stay on. DayAdapter expands old and extended repeat rules.
+        for day in days {
+            let planByID = Dictionary(uniqueKeysWithValues: plannedNotices(on: day, state: state).map {
+                ($0.task.id, $0.placement.start)
+            })
+            for instance in DayAdapter.instances(on: day, state: state) where instance.status != "done" {
+                let task = instance.task
+                let minute = planByID[task.id] ?? task.time.flatMap { clockMinute($0) } ?? 9 * 60
+                guard let start = date(atMinute: minute, on: day) else { continue }
+                let offsets = task.remind ?? [Double(max(state.settings.notifSetup, 0))]
+                for offset in offsets {
+                    let fire = start.addingTimeInterval(-max(offset, 0) * 60)
                     guard fire > Date() else { continue }
+                    let minutes = max(0, Int(offset.rounded()))
+                    let title = minutes == 0 ? "Starts now" : "Starts in \(minutes) min"
+                    let duration = Int(task.durationMin.rounded())
                     let content = notice(
-                        title: "Starts in 5 min",
-                        body: "\(item.task.title) · \(item.placement.minutes) min",
+                        title: title,
+                        body: "\(task.title) · \(duration) min",
                         category: startCategory,
-                        userInfo: ["taskId": item.task.id, "dayKey": day],
+                        userInfo: ["taskId": task.id, "dayKey": day],
                         soundOn: soundOn)
                     requests.append(UNNotificationRequest(
-                        identifier: "pace.task.\(item.task.id).\(day)",
+                        identifier: "pace.task.\(task.id).\(day).\(minutes)",
                         content: content,
                         trigger: calendarTrigger(for: fire)))
                 }
             }
         }
 
-        // Leave-by: fixed tasks marked essential, with travel and buffer
-        // values from the existing Leave by controls.
-        if leaveOn {
-            let travel = defaults.object(forKey: "pace.notif.travel") as? Int
-                ?? defaults.object(forKey: "pace.leaveby.travel") as? Int ?? 15
-            let buffer = defaults.object(forKey: "pace.notif.leaveBuffer") as? Int
-                ?? defaults.object(forKey: "pace.leaveby.buffer") as? Int ?? 5
-            for day in days {
-                for item in DayAdapter.instances(on: day, state: state)
-                where item.status != "done" && item.task.essential {
-                    guard let time = item.task.time,
-                          let start = date(atClock: time, on: day) else { continue }
-                    let fire = start.addingTimeInterval(-Double(travel + buffer) * 60)
-                    guard fire > Date() else { continue }
-                    let content = notice(
-                        title: "Leave by now",
-                        body: "\(item.task.title) at \(PaceEngine.clock(clockMinute(time) ?? 0)) · \(travel) min travel",
-                        category: leaveCategory,
-                        userInfo: ["taskId": item.task.id, "dayKey": day],
-                        soundOn: soundOn)
-                    requests.append(UNNotificationRequest(
-                        identifier: "pace.leaveby.\(item.task.id).\(day)",
-                        content: content,
-                        trigger: calendarTrigger(for: fire)))
-                }
+        // Leave-by alerts stay on for fixed tasks.
+        let travel = defaults.object(forKey: "pace.notif.travel") as? Int
+            ?? defaults.object(forKey: "pace.leaveby.travel") as? Int ?? 15
+        let buffer = defaults.object(forKey: "pace.notif.leaveBuffer") as? Int
+            ?? defaults.object(forKey: "pace.leaveby.buffer") as? Int ?? 5
+        for day in days {
+            for item in DayAdapter.instances(on: day, state: state) where item.status != "done" {
+                guard leaveByEnabled(for: item.task), let time = item.task.time,
+                      let start = date(atClock: time, on: day) else { continue }
+                let fire = start.addingTimeInterval(-Double(travel + buffer) * 60)
+                guard fire > Date() else { continue }
+                let content = notice(
+                    title: "Leave by now",
+                    body: "\(item.task.title) at \(PaceEngine.clock(clockMinute(time) ?? 0)) · \(travel) min travel",
+                    category: leaveCategory,
+                    userInfo: ["taskId": item.task.id, "dayKey": day],
+                    soundOn: soundOn)
+                requests.append(UNNotificationRequest(
+                    identifier: "pace.leaveby.\(item.task.id).\(day)",
+                    content: content,
+                    trigger: calendarTrigger(for: fire)))
             }
         }
 
         // Habit cues use the real habit reminder times and repeat rules.
-        // The Start nudge switch also controls these cues, like the mockup.
-        if startOn {
-            for habit in state.habits where habit.remind && !habit.times.isEmpty {
-                for (index, time) in habit.times.enumerated() {
-                    guard let parts = clockParts(time) else { continue }
-                    let weekdays: [Int?] = habitWeekdays(habit)
-                    for weekday in weekdays {
-                        var components = DateComponents()
-                        components.hour = parts.hour
-                        components.minute = parts.minute
-                        if let weekday { components.weekday = weekday }
-                        let cue = [habit.tiny, "Smallest version counts."]
-                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                            .filter { !$0.isEmpty }
-                            .joined(separator: " ")
-                        let content = notice(
-                            title: "Habit: \(habit.name)",
-                            body: cue,
-                            category: habitCategory,
-                            userInfo: ["habitId": habit.id, "habitTimeIndex": index],
-                            soundOn: soundOn)
-                        requests.append(UNNotificationRequest(
-                            identifier: "pace.habit.\(habit.id).\(index).\(weekday ?? 0)",
-                            content: content,
-                            trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)))
-                    }
+        for habit in state.habits where habit.remind && !habit.times.isEmpty {
+            for (index, time) in habit.times.enumerated() {
+                guard let parts = clockParts(time) else { continue }
+                let weekdays: [Int?] = habitWeekdays(habit)
+                for weekday in weekdays {
+                    var components = DateComponents()
+                    components.hour = parts.hour
+                    components.minute = parts.minute
+                    if let weekday { components.weekday = weekday }
+                    let cue = [habit.tiny, "Smallest version counts."]
+                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    let content = notice(
+                        title: "Habit: \(habit.name)",
+                        body: cue,
+                        category: habitCategory,
+                        userInfo: ["habitId": habit.id, "habitTimeIndex": index],
+                        soundOn: soundOn)
+                    requests.append(UNNotificationRequest(
+                        identifier: "pace.habit.\(habit.id).\(index).\(weekday ?? 0)",
+                        content: content,
+                        trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)))
                 }
             }
         }
@@ -275,8 +291,7 @@ enum NotificationScheduler {
         // iOS keeps a small pending limit. Keep the earliest notices
         // first so the next moments stay visible.
         let ordered = requests.sorted { firstFireDate($0) < firstFireDate($1) }
-        let preservedFriendCount = buddyOn ? pending.filter { $0.identifier.hasPrefix("pace.friend.") }.count : 0
-        let requestLimit = max(0, 60 - preservedFriendCount)
+        let requestLimit = max(0, 60 - preservedFriends.count)
         for request in ordered.prefix(requestLimit) {
             do {
                 try await center.add(request)
@@ -293,7 +308,7 @@ enum NotificationScheduler {
 
     private static func plannedNotices(on day: String, state: PaceState) -> [PlannedNotice] {
         let instances = DayAdapter.instances(on: day, state: state).filter {
-            $0.status != "done" && !$0.task.allDay
+            $0.status != "done"
         }
         guard !instances.isEmpty else { return [] }
         let byID = Dictionary(uniqueKeysWithValues: instances.map { ($0.task.id, $0.task) })

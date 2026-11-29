@@ -11,7 +11,10 @@ for extra in ['web.css']:
     if os.path.exists(p): css+='\n'+open(p).read()
 order='skip b c d e f g h i j k'.split()
 js=''.join(open(f'{S}/{n}.js').read()+'\n' for n in order)
-for extra in ['pace-sync','pace-web']:
+# Reuse the proven natural-language parser from the older web app.
+legacy_logic=os.path.join(os.path.dirname(here),'logic.js')
+if os.path.exists(legacy_logic): js+=open(legacy_logic).read()+'\n'
+for extra in ['pace-sync','pace-cal','pace-add','pace-web']:
     p=f'{S}/{extra}.js'
     if os.path.exists(p): js+=open(p).read()+'\n'
 legacy_fit="function fit(){const p=$('#phone');if(innerWidth<=500){p.style.zoom=1;return}p.style.zoom=Math.min(1.15,(innerHeight-16)/872,(innerWidth-40)/415)}"

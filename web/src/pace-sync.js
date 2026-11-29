@@ -60,19 +60,45 @@
     var d = keyDate(key);
     return d ? d.getDay() : -1;
   }
-  function matchesRepeat(task, key) {
-    var base = String(task.date || "");
-    var rule = String(task.repeat || "").toLowerCase().trim();
-    if (!rule) return key === base;
-    if (key < base) return false;
-    var wd = weekDay(key), baseWd = weekDay(base);
-    if (rule === "every day" || rule === "daily") return true;
-    if (rule === "every weekday" || rule === "weekdays") return wd >= 1 && wd <= 5;
-    if (rule === "every weekend" || rule === "weekends") return wd === 0 || wd === 6;
-    if (rule === "every week" || rule === "weekly") return wd === baseWd;
+  function repeatCore(rule, base, key) {
+    var parts = rule.split(";"), head = parts.shift().trim(), every = /^every\s+(\d+)\s+(days?|weeks?|months?)$/.exec(head);
+    var selected = null, wd = weekDay(key), baseWd = weekDay(base), baseDay = keyDate(base), targetDay = keyDate(key);
+    var dayDiff = (Date.UTC(targetDay.getFullYear(), targetDay.getMonth(), targetDay.getDate()) - Date.UTC(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate())) / 86400000;
+    parts.forEach(function (part) {
+      var m = /^days\s*:\s*([0-7](?:\s*,\s*[0-7])*)$/.exec(part.trim());
+      if (m) selected = m[1].split(",").map(Number);
+    });
+    if (every) {
+      var interval = Math.max(1, Number(every[1]) || 1), unit = every[2].replace(/s$/, "");
+      if (unit === "day") return dayDiff >= 0 && dayDiff % interval === 0;
+      if (unit === "week") {
+        var baseDate = keyDate(base), targetDate = keyDate(key);
+        var baseMonday = new Date(baseDate); baseMonday.setDate(baseMonday.getDate() - ((baseMonday.getDay() + 6) % 7));
+        var targetMonday = new Date(targetDate); targetMonday.setDate(targetMonday.getDate() - ((targetMonday.getDay() + 6) % 7));
+        var weekDiff = Math.round((Date.UTC(targetMonday.getFullYear(), targetMonday.getMonth(), targetMonday.getDate()) - Date.UTC(baseMonday.getFullYear(), baseMonday.getMonth(), baseMonday.getDate())) / 604800000);
+        if (weekDiff < 0 || weekDiff % interval !== 0) return false;
+        var value = selected ? (selected.indexOf(0) >= 0 ? wd : (wd === 0 ? 7 : wd)) : wd;
+        return selected ? selected.indexOf(value) >= 0 : wd === baseWd;
+      }
+      if (unit === "month") {
+        var a = keyDate(base), b = keyDate(key);
+        var monthDiff = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+        if (monthDiff < 0 || monthDiff % interval !== 0) return false;
+        var targetDay = Math.min(a.getDate(), new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate());
+        return b.getDate() === targetDay;
+      }
+    }
+    if (head === "every day" || head === "daily") return true;
+    if (head === "every weekday" || head === "weekdays") return wd >= 1 && wd <= 5;
+    if (head === "every weekend" || head === "weekends") return wd === 0 || wd === 6;
+    if (head === "every week" || head === "weekly") return wd === baseWd;
+    if (head === "every month" || head === "monthly") {
+      var baseDate = keyDate(base), targetDate = keyDate(key);
+      return targetDate.getDate() === Math.min(baseDate.getDate(), new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0).getDate());
+    }
     var named = WEEK[wd];
-    if (rule === "every " + String(named).toLowerCase()) return true;
-    var days = /^days\s*:\s*([0-7](?:\s*,\s*[0-7])*)$/.exec(rule);
+    if (head === "every " + String(named).toLowerCase()) return true;
+    var days = /^days\s*:\s*([0-7](?:\s*,\s*[0-7])*)$/.exec(head);
     if (days) {
       var picks = days[1].split(",").map(Number);
       // A zero means JavaScript weekday numbering; otherwise use ISO weekday numbering.
@@ -80,6 +106,29 @@
       return picks.indexOf(value) >= 0;
     }
     return false;
+  }
+  function matchesRepeat(task, key) {
+    var base = String(task.date || "");
+    var rule = String(task.repeat || "").toLowerCase().trim();
+    if (!rule) return key === base;
+    if (!keyDate(base) || !keyDate(key) || key < base) return false;
+    var parts = rule.split(";"), until = null, count = null;
+    parts.slice(1).forEach(function (part) {
+      var m = /^until=(\d{4}-\d{2}-\d{2})$/.exec(part.trim());
+      if (m) until = m[1];
+      m = /^count=(\d+)$/.exec(part.trim());
+      if (m) count = Math.max(1, Number(m[1]));
+    });
+    if (until && key > until) return false;
+    if (!repeatCore(rule, base, key)) return false;
+    if (count == null) return true;
+    var occurrences = 0, day = base;
+    while (day <= key) {
+      if (repeatCore(rule, base, day) && ++occurrences > count) return false;
+      if (day === key) break;
+      day = addDays(day, 1);
+    }
+    return occurrences > 0 && occurrences <= count;
   }
   function isDone(task, key) {
     if (task.repeat) return arr(task.doneDates).indexOf(key) >= 0 || task.status === "done";
@@ -93,7 +142,8 @@
       g: 0, tier: Number(task.priority) || 1, c: task.color || COLORS[0],
       small: task.minVersion || "Just start it", goal: task.goalId || undefined,
       fixed: task.time ? 1 : 0, parked: task.status === "parked" ? 1 : 0,
-      repeat: task.repeat || null, instanceDate: key,
+      category: task.category || null, essential: !!task.essential,
+      repeat: task.repeat || null, remind: Array.isArray(task.remind) ? clone(task.remind) : [], instanceDate: key,
       _nativeDate: task.date, _nativeRepeat: task.repeat || null,
       _native: true,
     };
@@ -202,10 +252,11 @@
   function mockDone(S, id) { return !!(S.done && Object.prototype.hasOwnProperty.call(S.done, id)); }
   function makeTask(item, dayKey, done) {
     var task = {
-      id: String(item.id || makeId("task")), title: String(item.t || ""), date: dayKey,
+      id: String(item.id || makeId("task")), title: String(item.t || ""), date: item.day || dayKey,
       time: clock(item.at), durationMin: Math.max(1, Number(item.m) || 25),
       status: done ? "done" : "todo", priority: Number(item.tier) || 0,
-      icon: item.ic || "flag", color: item.c || COLORS[0], essential: !!item.essential,
+      icon: item.ic || "flag", color: item.c || COLORS[0], category: item.category || null, essential: !!item.essential,
+      remind: Array.isArray(item.remind) ? clone(item.remind) : [5],
       steps: item.small ? [String(item.small)] : [], skipDates: [], doneDates: [],
     };
     if (item.goal) task.goalId = String(item.goal);
@@ -278,6 +329,10 @@
     if (Number(current.at) !== Number(previous.at)) nativeTask.time = clock(current.at);
     if (current.ic !== previous.ic) nativeTask.icon = current.ic || "flag";
     if (current.c !== previous.c) nativeTask.color = current.c || COLORS[0];
+    if (current.category !== previous.category) nativeTask.category = current.category || null;
+    if (current.repeat !== previous.repeat) nativeTask.repeat = current.repeat || null;
+    if (!equal(current.remind, previous.remind)) nativeTask.remind = Array.isArray(current.remind) ? clone(current.remind) : [];
+    if (current.essential !== previous.essential) nativeTask.essential = !!current.essential;
     if (current.small !== previous.small) nativeTask.minVersion = current.small || "";
     if (current.g !== previous.g) nativeTask.fullVersion = current.g || "";
     if (current.goal !== previous.goal) nativeTask.goalId = current.goal || null;
@@ -298,9 +353,9 @@
       var index = nativeTasks.findIndex(function (t) { return t && String(t.id) === id; });
       if (!previous || index < 0) {
         if (index >= 0) return;
-        var added = makeTask(item, today, mockDone(S, id));
+        var added = makeTask(item, item.day || today, mockDone(S, id));
         nativeTasks.push(added);
-        item._native = true; item._nativeDate = today;
+        item._native = true; item._nativeDate = added.date;
         return;
       }
       var nativeTask = nativeTasks[index];

@@ -138,16 +138,23 @@ struct TaskSentenceView: View {
         let duration = parsed.time == nil
             ? PaceEngine.paceMinutes(guess: parsed.durationMin)
             : parsed.durationMin
+        let repeatRule = parsed.repeatRule ?? "every day"
         var task = PaceTaskFactory.make(title: parsed.title, date: parsed.date,
                                         time: parsed.time, durationMin: duration,
-                                        repeatRule: parsed.repeatRule,
+                                        repeatRule: repeatRule,
                                         category: parsed.category, color: parsed.color,
                                         source: "sentence")
+        let savedReminder = session.state?.settings.notifSetup ?? 5
+        let reminder = [5, 10, 15, 30].contains(savedReminder) ? savedReminder : 5
+        task["remind"] = [Double(reminder)]
         task["icon"] = IconBank.best(for: parsed.title) ?? ""
         task["essential"] = fixed
         task["fixed"] = fixed
         task["priority"] = parsed.priority
         task["originalText"] = text
+        if let taskID = task["id"] as? String {
+            NotificationScheduler.setLeaveByPreference(taskID: taskID, enabled: false)
+        }
         session.addTask(task)
         extras.celebrate()
         PlusClose.fire()

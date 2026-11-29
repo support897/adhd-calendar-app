@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// THE CALENDAR — day timeline, week, month dots, year map,
 /// and agenda. A live now line, fixed events, and goal filter
@@ -9,17 +10,49 @@ struct CalendarView: View {
     var goalFilter: String? = nil
     var goalName: String? = nil
 
-    @State private var mode: Mode = .month
+    @State private var mode: Mode = .day
     @State private var selectedKey: String = PaceState.todayString
     @State private var showAdd = false
     @State private var filterCleared = false
     @State private var focusTask: PaceInstance? = nil
     @State private var liveNow = Date()
+    @State private var repeatFilter: RepeatKit.Filter = .daily
+    @State private var categoryFilters: Set<String> = []
+    @State private var dragHandleTaskID: String? = nil
+    @State private var dragSourceDay: String? = nil
     private let minuteTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
-    enum Mode: String, CaseIterable { case day, week, month, year, list }
+    enum Mode: String, CaseIterable { case day, week, month, year, allYears, list }
 
     private var activeFilter: String? { filterCleared ? nil : goalFilter }
+    private var selectedYear: Int { Int(selectedKey.prefix(4)) ?? Calendar.current.component(.year, from: Date()) }
+    private var currentYear: Int { Calendar.current.component(.year, from: Date()) }
+
+    private var notificationSignature: String {
+        let userID = session.userID ?? "-"
+        guard let state = session.state else { return "unloaded:\(userID)" }
+        let tasks = state.tasks.map { task in
+            let reminders = (task.remind ?? []).map { String($0) }.joined(separator: ",")
+            let doneDates = task.doneDates.joined(separator: ",")
+            let skipDates = task.skipDates.joined(separator: ",")
+            let time = task.time ?? "-"
+            let rule = task.repeatRule ?? "-"
+            return "\(task.id)|\(task.title)|\(task.date)|\(time)|\(rule)|\(task.status)|\(task.durationMin)|\(task.essential)|\(task.allDay)|\(doneDates)|\(skipDates)|\(reminders)"
+        }.joined(separator: ";")
+        let order = state.dayOrder.keys.sorted().map { key in
+            "\(key):\((state.dayOrder[key] ?? []).joined(separator: ","))"
+        }.joined(separator: ";")
+        let habits = state.habits.map { habit in
+            let times = habit.times.joined(separator: ",")
+            let weekdays = habit.wdays.map { String($0) }.joined(separator: ",")
+            return "\(habit.id)|\(habit.name)|\(times)|\(habit.remind)|\(habit.freq)|\(weekdays)|\(habit.tiny)"
+        }.joined(separator: ";")
+        let goals = state.goals.compactMap { $0.sharedGoalId }.joined(separator: ",")
+        let doneTime = state.settings.notifDoneTime ?? "-"
+        let digestTimes = state.settings.notifDigestTimes.joined(separator: ",")
+        let settings = "\(state.settings.notifSetup)|\(state.settings.notifCheckin)|\(state.settings.notifDigest)|\(digestTimes)|\(state.settings.notifDone)|\(doneTime)|\(state.checkinTime)"
+        return "\(userID)|\(session.stateLoaded)|\(tasks)|\(order)|\(habits)|\(goals)|\(settings)"
+    }
 
     private func instances(on key: String) -> [PaceInstance] {
         guard let state = session.state else { return [] }
@@ -27,84 +60,64 @@ struct CalendarView: View {
         if let filter = activeFilter {
             list = list.filter { $0.task.goalId == filter }
         }
+        if repeatFilter != .all {
+            list = list.filter { instance in
+                if repeatFilter == .daily && instance.task.date == key { return true }
+                return RepeatKit.filter(repeatFilter, matches: instance.task.repeatRule,
+                                        baseKey: instance.task.date, dayKey: key)
+            }
+        }
+        if !categoryFilters.isEmpty {
+            list = list.filter { categoryFilters.contains(CategoryKit.normalizedID($0.task.category)) }
+        }
         return DayAdapter.sortForDayOrder(DayAdapter.sortDay(list), dayKey: key, state: state)
     }
 
     var body: some View {
-        // Own stack, like Today and Goals: the toolbar
-        // (Today · Add) needs one to stand in.
         NavigationStack {
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    Text(monthTitle(selectedKey))
-                        .font(.paceHeading(23))
-                        .fontWeight(.bold)
+                    Text(mode == .year ? "Calendar" : (mode == .allYears ? "All years" : monthTitle(selectedKey)))
+                        .font(.paceHeading(23)).fontWeight(.bold)
                         .foregroundStyle(theme.inkOnBackground)
                     Spacer(minLength: 0)
                     Text(liveNow.formatted(date: .omitted, time: .shortened))
-                        .font(.paceBody(13))
-                        .fontWeight(.semibold)
+                        .font(.paceBody(13)).fontWeight(.semibold)
                         .foregroundStyle(theme.secondaryOnBackground)
                         .monospacedDigit()
                         .accessibilityIdentifier("calendar.liveTime")
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.horizontal, 20).padding(.top, 8)
 
-                Picker("View", selection: $mode) {
-                    Text("Day").tag(Mode.day)
-                    Text("Week").tag(Mode.week)
-                    Text("Month").tag(Mode.month)
-                    Text("Year").tag(Mode.year)
-                    Text("Agenda").tag(Mode.list)
-                }
-                .pickerStyle(.segmented)
-                .tint(PaceColor.waterDeep)
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .accessibilityIdentifier("calendar.mode")
+                modePicker
+                    .padding(.top, 8)
 
                 if let name = goalName, activeFilter != nil {
                     HStack(spacing: 10) {
                         Circle().fill(PaceColor.steady).frame(width: 9, height: 9)
-                        Text(name)
-                            .font(.paceBody(14))
-                            .fontWeight(.semibold)
+                        Text(name).font(.paceBody(14)).fontWeight(.semibold)
                             .foregroundStyle(theme.inkOnBackground)
                         Spacer()
                         Button("Clear") { filterCleared = true }
-                            .font(.paceBody(13))
-                            .fontWeight(.semibold)
+                            .font(.paceBody(13)).fontWeight(.semibold)
                             .foregroundStyle(theme.accentOnBackground)
                             .accessibilityIdentifier("calendar.clearFilter")
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 8)
+                    .padding(.horizontal, 24).padding(.top, 8)
                 }
 
-                if mode != .year && mode != .list {
-                    weekStrip
-                        .padding(.horizontal, 20).padding(.top, 8)
+                if mode != .year && mode != .allYears && mode != .list {
+                    weekStrip.padding(.horizontal, 20).padding(.top, 8)
                     if selectedKey == PaceState.todayString {
-                        feelingRow
-                            .padding(.horizontal, 20).padding(.top, 8)
+                        feelingRow.padding(.horizontal, 20).padding(.top, 8)
                     }
-                    upNextCard
-                        .padding(.horizontal, 20).padding(.top, 8)
+                    upNextCard.padding(.horizontal, 20).padding(.top, 8)
                 }
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        switch mode {
-                        case .day: dayList(selectedKey)
-                        case .week: weekList
-                        case .month: monthGrid
-                        case .year: YearView(onPick: { key in selectedKey = key; mode = .month })
-                        case .list: todoList
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
+                    calendarContent
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
                 }
             }
             .background(ThemedBackground())
@@ -113,24 +126,236 @@ struct CalendarView: View {
                     HStack(spacing: 14) {
                         Button("Today") {
                             selectedKey = PaceState.todayString
+                            mode = .day
                         }
                         .accessibilityIdentifier("calendar.today")
-                        Button {
-                            showAdd = true
-                        } label: {
+                        Button { showAdd = true } label: {
                             Label("Add", systemImage: "plus")
                         }
                         .accessibilityIdentifier("calendar.add")
                     }
                 }
             }
-            .sheet(isPresented: $showAdd) {
-                AddEventView(dayKey: selectedKey)
-            }
+            .sheet(isPresented: $showAdd) { AddEventView(dayKey: selectedKey) }
             .fullScreenCover(item: $focusTask) { inst in
                 FocusTimerView(title: inst.displayTitle, minutes: Int(max(inst.displayDurationMin, 5)))
             }
+            .onAppear { rescheduleNotifications() }
+            .onChange(of: notificationSignature) { _, _ in rescheduleNotifications() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                rescheduleNotifications()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NotificationScheduler.permissionDidChange)) { _ in
+                rescheduleNotifications()
+            }
             .onReceive(minuteTimer) { liveNow = $0 }
+        }
+    }
+
+    private func rescheduleNotifications() {
+        guard session.userID != nil, session.stateLoaded, let state = session.state else { return }
+        Task { await NotificationScheduler.reschedule(state: state) }
+    }
+
+    private var modePicker: some View {
+        let choices: [(Mode, String)] = [
+            (.day, "Day"), (.week, "Week"), (.month, "Month"),
+            (.year, "Year"), (.allYears, "All years"), (.list, "Agenda")
+        ]
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Array(choices.enumerated()), id: \.offset) { _, choice in
+                    let selected = mode == choice.0
+                    Button { mode = choice.0 } label: {
+                        Text(choice.1)
+                            .font(.paceBody(12)).fontWeight(.bold)
+                            .foregroundStyle(selected ? PaceColor.white : PaceColor.pine)
+                            .padding(.horizontal, 11).padding(.vertical, 8)
+                            .background(selected ? PaceColor.waterDeep : PaceColor.white)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("calendar.mode.\(choice.0.rawValue)")
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .accessibilityIdentifier("calendar.mode")
+    }
+
+    @ViewBuilder
+    private var calendarContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            switch mode {
+            case .day:
+                filterRows
+                dayList(selectedKey)
+            case .week:
+                filterRows
+                weekList
+            case .month:
+                monthGrid
+                filterRows
+                dayList(selectedKey)
+            case .year:
+                CalendarYearsView(year: selectedYear, selectedDay: selectedKey,
+                                  dayInstances: { key in instances(on: key) },
+                                  onPick: { key in selectedKey = key; mode = .day },
+                                  onDrop: { key, ids in drop(ids, toDay: key) })
+                filterRows
+                dayList(selectedKey)
+            case .allYears:
+                CalendarYearsStrip(currentYear: currentYear, selectedYear: selectedYear,
+                                   onPick: { year in
+                                       selectedKey = String(format: "%04d-01-01", year)
+                                       mode = .year
+                                   })
+                filterRows
+            case .list:
+                todoList
+            }
+        }
+    }
+
+    private var filterRows: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            categoryFilterRow
+            repeatFilterRow
+        }
+    }
+
+    private var categoryFilterRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                filterChip("All", selected: categoryFilters.isEmpty, tint: PaceColor.waterDeep) {
+                    categoryFilters.removeAll()
+                }
+                ForEach(CategoryKit.categories) { category in
+                    let selected = categoryFilters.contains(category.id)
+                    filterChip(category.label, selected: selected, tint: category.color) {
+                        if selected { categoryFilters.remove(category.id) }
+                        else { categoryFilters.insert(category.id) }
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("calendar.categoryFilters")
+    }
+
+    private var repeatFilterRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(RepeatKit.Filter.allCases) { filter in
+                    filterChip(filter.title, selected: repeatFilter == filter, tint: PaceColor.waterDeep) {
+                        repeatFilter = filter
+                    }
+                    .accessibilityIdentifier("calendar.repeatFilter.\(filter.rawValue)")
+                }
+            }
+        }
+        .accessibilityIdentifier("calendar.repeatFilters")
+    }
+
+    private func filterChip(_ title: String, selected: Bool, tint: Color,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.paceBody(11)).fontWeight(.bold)
+                .foregroundStyle(selected ? PaceColor.white : tint)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(selected ? tint : PaceColor.white)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(tint.opacity(selected ? 0 : 0.45), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func calendarTaskRow(_ instance: PaceInstance, dayKey: String,
+                                 onToggle: (() -> Void)? = nil,
+                                 onStart: (() -> Void)? = nil) -> some View {
+        var coloredInstance = instance
+        coloredInstance.task.color = CategoryKit.category(instance.task.category).colorHex
+        return HStack(spacing: 5) {
+            if dragHandleTaskID == instance.task.id {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(theme.accentOnBackground)
+                    .frame(width: 14)
+            }
+            TaskRow(instance: coloredInstance, onToggle: onToggle, onStart: onStart)
+        }
+        .contentShape(Rectangle())
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+            markDragStart(instance, dayKey: dayKey)
+        })
+        .dropDestination(for: String.self) { ids, _ in
+            reorder(ids, before: instance.task.id, dayKey: dayKey)
+            return !ids.isEmpty
+        }
+    }
+
+    private func markDragStart(_ instance: PaceInstance, dayKey: String) {
+        dragSourceDay = dayKey
+        dragHandleTaskID = instance.task.id
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    private func drop(_ ids: [String], toDay dayKey: String) {
+        guard let state = session.state else { return }
+        for id in ids where !id.hasPrefix("todo:") {
+            let sourceDay = dragSourceDay ?? state.tasks.first(where: { $0.id == id })?.date ?? dayKey
+            if sourceDay == dayKey,
+               DayAdapter.instances(on: dayKey, state: state).contains(where: { $0.task.id == id }) {
+                reorderInDay(id, before: nil, dayKey: dayKey, state: state)
+            } else {
+                moveOccurrence(id, fromDay: sourceDay, toDay: dayKey)
+            }
+        }
+        dragSourceDay = nil
+        dragHandleTaskID = nil
+    }
+
+    private func reorder(_ ids: [String], before targetID: String, dayKey: String) {
+        guard let id = ids.first, id != targetID, let state = session.state else { return }
+        let currentIDs = DayAdapter.sortForDayOrder(
+            DayAdapter.sortDay(DayAdapter.instances(on: dayKey, state: state)),
+            dayKey: dayKey, state: state).map { $0.task.id }
+        let sourceDay = dragSourceDay ?? state.tasks.first(where: { $0.id == id })?.date ?? dayKey
+        if sourceDay == dayKey && currentIDs.contains(id) {
+            reorderInDay(id, before: targetID, dayKey: dayKey, state: state)
+        } else {
+            moveOccurrence(id, fromDay: sourceDay, toDay: dayKey)
+        }
+        dragSourceDay = nil
+        dragHandleTaskID = nil
+    }
+
+    private func reorderInDay(_ id: String, before targetID: String?, dayKey: String, state: PaceState) {
+        var ids = DayAdapter.sortForDayOrder(
+            DayAdapter.sortDay(DayAdapter.instances(on: dayKey, state: state)),
+            dayKey: dayKey, state: state).map { $0.task.id }
+        guard let sourceIndex = ids.firstIndex(of: id) else { return }
+        ids.remove(at: sourceIndex)
+        let destination = targetID.flatMap { ids.firstIndex(of: $0) } ?? ids.endIndex
+        ids.insert(id, at: destination)
+        persistDayOrder(ids, dayKey: dayKey)
+    }
+
+    private func persistDayOrder(_ ids: [String], dayKey: String) {
+        guard let uid = session.userID else { return }
+        Task {
+            guard let fresh = await StateStore.setDayOrder(uid: uid, dayKey: dayKey, taskIDs: ids) else { return }
+            session.applyFreshState(fresh)
+            await EventKitBridge.shared.sync(tasks: fresh.tasks)
+        }
+    }
+
+    private func moveOccurrence(_ id: String, fromDay: String, toDay: String) {
+        guard let uid = session.userID else { return }
+        Task {
+            guard let fresh = await StateStore.moveTaskInstance(uid: uid, taskId: id,
+                                                                fromDay: fromDay, toDay: toDay) else { return }
+            session.applyFreshState(fresh)
+            await EventKitBridge.shared.sync(tasks: fresh.tasks)
         }
     }
 
@@ -162,6 +387,10 @@ struct CalendarView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("calendar.strip.\(key)")
+                .dropDestination(for: String.self) { ids, _ in
+                    drop(ids, toDay: key)
+                    return !ids.isEmpty
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -242,10 +471,9 @@ struct CalendarView: View {
                         }
                         .buttonStyle(.plain)
                         ForEach(list) { instance in
-                            TaskRow(instance: instance) {
-                                session.setTaskDone(taskId: instance.task.id,
-                                                    dayKey: key, done: true)
-                            }
+                            calendarTaskRow(instance, dayKey: key, onToggle: {
+                                session.setTaskDone(taskId: instance.task.id, dayKey: key, done: true)
+                            })
                         }
                     }
                 }
@@ -287,7 +515,7 @@ struct CalendarView: View {
                     .fontWeight(.bold)
                     .foregroundStyle(theme.accentOnBackground)
                 ForEach(anytime) { instance in
-                    TaskRow(instance: instance, onToggle: {
+                    calendarTaskRow(instance, dayKey: key, onToggle: {
                         session.setTaskDone(taskId: instance.task.id, dayKey: key,
                                             done: instance.status != "done")
                     }, onStart: { focusTask = instance })
@@ -296,7 +524,7 @@ struct CalendarView: View {
         }
         .accessibilityIdentifier("calendar.dayList")
         .dropDestination(for: String.self) { ids, _ in
-            session.drop(ids, onDay: key)
+            drop(ids, toDay: key)
             return !ids.isEmpty
         }
     }
@@ -333,6 +561,14 @@ struct CalendarView: View {
                     } label: {
                         CalendarEventBlock(instance: instance, tint: eventColor(instance))
                             .frame(height: height)
+                            .overlay(alignment: .trailing) {
+                                if dragHandleTaskID == instance.task.id {
+                                    Image(systemName: "line.3.horizontal")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(PaceColor.pine)
+                                        .padding(.trailing, 6)
+                                }
+                            }
                     }
                     .buttonStyle(.plain)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -340,6 +576,14 @@ struct CalendarView: View {
                     .offset(y: top)
                     .zIndex(1)
                     .accessibilityIdentifier("calendar.event.\(instance.task.id)")
+                    .draggable(instance.task.id)
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                        markDragStart(instance, dayKey: key)
+                    })
+                    .dropDestination(for: String.self) { ids, _ in
+                        reorder(ids, before: instance.task.id, dayKey: key)
+                        return !ids.isEmpty
+                    }
                 }
             }
 
@@ -386,7 +630,7 @@ struct CalendarView: View {
     }
 
     private func eventColor(_ instance: PaceInstance) -> Color {
-        HabitExtras.color(for: instance.task.color)
+        CategoryKit.color(for: instance.task.color, categoryID: instance.task.category)
     }
 
     // MARK: Week
@@ -413,7 +657,9 @@ struct CalendarView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("calendar.weekDay.\(key)")
-                    ForEach(list.prefix(4)) { inst in TaskRow(instance: inst) }
+                    ForEach(list.prefix(4)) { inst in
+                        calendarTaskRow(inst, dayKey: key)
+                    }
                     if list.count > 4 {
                         Text("+\(list.count - 4)")
                             .font(.paceBody(13))
@@ -422,7 +668,7 @@ struct CalendarView: View {
                 }
                 .padding(.vertical, 4)
                 .dropDestination(for: String.self) { ids, _ in
-                    session.drop(ids, onDay: key)
+                    drop(ids, toDay: key)
                     return !ids.isEmpty
                 }
             }
@@ -508,7 +754,7 @@ struct CalendarView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("calendar.cell.\(key)")
             .dropDestination(for: String.self) { ids, _ in
-                session.drop(ids, onDay: key)
+                drop(ids, toDay: key)
                 return !ids.isEmpty
             }
         } else {
@@ -571,7 +817,7 @@ struct CalendarView: View {
     }
 
     private func dotColor(_ inst: PaceInstance) -> Color {
-        HabitExtras.color(for: inst.task.color)
+        CategoryKit.color(for: inst.task.color, categoryID: inst.task.category)
     }
 }
 
